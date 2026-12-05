@@ -2,6 +2,32 @@
 
 Point-in-time notes. Durable rules live in AGENTS.md / CLAUDE.md.
 
+## 2026-12-05: 1.4.8 + firmware v0.3.1 — LEDs off after the table sits idle
+
+- **Why**: a firmware-only owner missed the Pi's "LED idle timeout": the idle effect stayed on
+  until Still Sands at night.
+- **Firmware v0.3.1** = v0.3.0 + `$LED/IdleTimeout` (0..1440 min, 0 = never). Counts while the
+  machine is Idle/Alarm (so a playlist's between-patterns pause too, as the Pi does; Hold keeps
+  it on); the off is in memory (`led.override` `timeout`) and any `$Sand/Led` write wakes it.
+  Torture gate on DWMP (fw=v0.3.1): CLEAN, 5763 requests, 8 patterns, 0 reboots, 0 alerts,
+  board heap_min 15.4 KB, lowest sampled heap_largest 28.7 KB. CI images report v0.3.1;
+  artifacts tracked in `757ab8d7`. DWMP runs it (now at 192.168.2.173: the LAN moved to
+  192.168.2.x).
+- **App 1.4.8**: LEDs › While playing or idle › "Turn off when idle" (toggle + minutes field,
+  clamped 1..1440 on blur), shown only when `/sand_settings` has `LED/IdleTimeout`; the
+  `timeout` override note; the power button wakes it.
+- **Builds came from a clean clone pair** (scratch `rel/dune-weaver-{mobile,desktop}` at the
+  release commit + real copies of the generated assets): the main checkout had uncommitted
+  notification work with three new native deps, EAS packages the working tree by `.easignore`
+  (not git), and desktop refuses to build when mobile's deps drift.
+- **Android**: versionCode 34 to production with `changelogs/34.txt` (androidpublisher API). The
+  service-account key now lives in `/Volumes/SSD/Downloads-archive-2026-12/`; `eas.json`'s
+  submit paths still name `~/Downloads` (unused: we don't `eas submit`).
+- **iOS**: build 33 (cloud), altool, version 1.4.8 created by `fastlane deliver
+  --skip_screenshots`, build attached and submitted through the ASC API: WAITING_FOR_REVIEW.
+- **Desktop**: v1.4.8 released by hand (notarized app in the dmg + exe); `releases/latest` = v1.4.8.
+- HA and Touch: no change (they don't expose LED settings).
+
 ## 2026-11-28: 1.4.7 + firmware v0.2.10 + HA v0.3.0 + Touch v0.1.7 — easier on the table
 
 - **Why**: firmware v0.2.8-v0.2.10's heap work (upload gate 409, chunk coalescing, ETag 304s,
