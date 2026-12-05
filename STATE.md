@@ -26,7 +26,8 @@ Point-in-time notes. Durable rules live in AGENTS.md / CLAUDE.md.
 - **iOS**: build 33 (cloud), altool, version 1.4.8 created by `fastlane deliver
   --skip_screenshots`, build attached and submitted through the ASC API: WAITING_FOR_REVIEW.
 - **Desktop**: v1.4.8 released by hand (notarized app in the dmg + exe); `releases/latest` = v1.4.8.
-- HA and Touch: no change (they don't expose LED settings).
+- HA and Touch: not released this round. HA's light turn-on goes through `/sand_led`, so it
+  wakes a timed-out strip like the app does (checked in HA's api.py, not run from HA).
 
 ## 2026-11-28: 1.4.7 + firmware v0.2.10 + HA v0.3.0 + Touch v0.1.7 — easier on the table
 
