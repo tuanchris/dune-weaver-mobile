@@ -833,6 +833,9 @@ const realBoard = {
   setLedRunEffect: (base: string, effect: string) => command(base, `$LED/RunEffect=${effect}`),
   /** Effect to force while the table is Idle/Hold; "none" = don't override. */
   setLedIdleEffect: (base: string, effect: string) => command(base, `$LED/IdleEffect=${effect}`),
+  /** Turn the strip off after this many minutes with nothing playing (0 = never). Firmware
+   * with `LED/IdleTimeout` in /sand_settings only. A setting: idle/paused only. */
+  setLedIdleTimeout: (base: string, minutes: number) => command(base, `$LED/IdleTimeout=${clampInt(minutes, 0, 1440)}`),
 
   // ---- Quiet hours ("Still Sands"; needs a set clock on the table) ----
   setQuietEnabled: (base: string, on: boolean) => command(base, `$Sands/Enabled=${on ? 'ON' : 'OFF'}`),

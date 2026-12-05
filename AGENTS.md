@@ -28,7 +28,7 @@ The official `dune-weaver` repo (sibling `../dune-weaver`) has a Python/FastAPI 
 - Actions (plain text "ok"): `/sand_home`, `/sand_stop`, `/sand_pause`, `/sand_resume`, `/sand_feed?d=`.
 - Commands: `GET /command?plain=$...` — `$SD/Run=`, `$Sand/Run=<file> clear=<mode>` (pre-exec clear),
   `$Playlist/Run|Stop|Skip`, `$Playlist/Mode|Shuffle|PauseTime|PauseFromStart|ClearPattern|AutoHome=`,
-  `$THR/Feed=`, `$LED/Effect|Palette|Color|Color2|Brightness|Speed|Intensity|Count|Order|RunEffect|IdleEffect=`,
+  `$THR/Feed=`, `$LED/Effect|Palette|Color|Color2|Brightness|Speed|Intensity|Count|Order|RunEffect|IdleEffect|IdleTimeout=`,
   `$Sands/Enabled|Slots=` (quiet hours), `$Hostname=` (rename, fw ≥ v0.1.18 — see the rename
   bullet), `$X` (unlock from Alarm; the app's Unlock first sends the Ctrl-X reset via
   `GET /restart_reload`, because a soft/hard-limit alarm is FluidNC's Critical state, which `$X`
@@ -1045,7 +1045,12 @@ thumbnails from the card's **preview bundle** instead — see the previewSync bu
   and color order live there: they're what the strip IS, set once, not what it shows) — and a "While playing or idle" card that mirrors the dw web app:
   you **"Save current"** the selected effect as the `$LED/RunEffect`/`$LED/IdleEffect` override —
   the board stores only an effect per hook, palette/colours/speed/brightness are global — plus a
-  Clear per hook, instead of picking a different effect from a dropdown), `Settings` — a STACK in
+  Clear per hook, instead of picking a different effect from a dropdown; below them "Turn off when
+  idle" (toggle + a minutes field clamped to 1..1440 on blur; off sends `$LED/IdleTimeout=0`; counts while the machine is Idle, a playlist's
+  between-patterns pause included, as on the Pi; shown only when `/sand_settings` has
+  `LED/IdleTimeout`). A timed-out strip reports `led.active` `off` + `led.override` `timeout`: the
+  power button reads off and a tap wakes it (any `$Sand/Led` write does), so it is NOT
+  `powerBlocked` like Still Sands), `Settings` — a STACK in
   its tab (`screens/settings/SettingsStack.tsx`, `@react-navigation/native-stack`, `headerShown:
   false`), laid out like iOS Settings: `SettingsScreen` is the list — saved Tables (switch / rename
   / remove, which asks first — Cancel / destructive Remove; add-by-IP folded behind a button), then

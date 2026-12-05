@@ -21,6 +21,13 @@ export interface AppReleaseNote {
 
 export const APP_CHANGELOG: AppReleaseNote[] = [
   {
+    version: '1.4.8',
+    notes: [
+      '• Turn the LEDs off when the table sits idle: LEDs › While playing or idle › Turn off when idle, after 1 minute to 24 hours (needs table firmware v0.3.1)',
+      '• When the idle timer has turned the LEDs off, the LED screen says so, and the power button turns them back on',
+    ].join('\n'),
+  },
+  {
     version: '1.4.7',
     notes: [
       '• Easier on the table: sending a pattern no longer reads and rewrites the table’s whole pattern list (firmware v0.2.3 and later), and neither does deleting one (firmware v0.2.10)',

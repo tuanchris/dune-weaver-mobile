@@ -75,6 +75,7 @@ function defaultSettings(): Record<string, string> {
     'LED/BallBg': 'static',
     'LED/RunEffect': 'none',
     'LED/IdleEffect': 'none',
+    'LED/IdleTimeout': '0',
     'Sand/HomingMode': 'sensor',
     'Sand/ThetaOffset': '0',
     'Playlist/Mode': 'loop',
@@ -327,6 +328,7 @@ export const demoBoard = {
   setLedBallBg: async (_b: string, bg: string) => setKey('LED/BallBg', bg),
   setLedRunEffect: async (_b: string, e: string) => setKey('LED/RunEffect', e),
   setLedIdleEffect: async (_b: string, e: string) => setKey('LED/IdleEffect', e),
+  setLedIdleTimeout: async (_b: string, m: number) => setKey('LED/IdleTimeout', String(Math.round(m))),
 
   // ---- Quiet hours ----
   setQuietEnabled: async (_b: string, on: boolean) => setKey('Sands/Enabled', on ? 'ON' : 'OFF'),

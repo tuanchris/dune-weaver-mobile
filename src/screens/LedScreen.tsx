@@ -20,13 +20,14 @@ import { defaultColor, paletteColor, paletteId, ringDots, type RingLook } from '
 import type { LedPalette } from '../lib/ledPalettes'
 import type { SimParams } from '../lib/ledSim'
 import { thumbGrid, SCROLL_BOTTOM_PAD, useScreenWidth } from '../lib/layout'
-import { Button, Card, CardTitle, IconButton, Segmented, Select, Slider } from '../components/ui'
+import { Button, Card, CardTitle, IconButton, Segmented, Select, Slider, Toggle } from '../components/ui'
 import { Screen } from '../components/Screen'
 import { Sheet, SheetButton, useSheetWidth } from '../components/Sheet'
 import { EmptyState } from '../components/EmptyState'
 import { AnimatedLedRing, LedRing, useLedClock, useReduceMotion } from '../components/LedRing'
 import { useIsRect } from '../components/RectTable'
 import type { TabNav } from '../navigation'
+import type { LedOverride } from '../api/status'
 import { radius, spacing, font } from '../theme'
 
 // A curated swatch grid (no native color-picker dep). Bare RRGGBB.
@@ -87,6 +88,14 @@ function galleryGroups(effects: LedEffectDef[]): { title: string; effects: LedEf
 }
 /** Display label for an effect name (falls back to the raw name). */
 const effectLabel = (name: string) => LED_EFFECTS.find((e) => e.name === name)?.label ?? name
+
+// $LED/IdleTimeout, in minutes: the firmware takes 0 (never) to 1440 (24 h).
+const IDLE_TIMEOUT_MAX = 1440
+const IDLE_TIMEOUT_DEFAULT = 30
+function idleTimeoutLabel(m: number): string {
+  if (m % 60 === 0) return m === 60 ? '1 hour' : `${m / 60} hours`
+  return `${m} min`
+}
 // What renders behind the ball's blob: a solid color, black, or a live effect.
 const bgOptions = (effects: LedEffectDef[]) => [
   { value: 'static', label: 'Solid color' },
@@ -151,7 +160,7 @@ export function LedScreen() {
   // `effect` (a Run/Idle state hook, or Still Sands quiet hours). Reported by
   // firmware v0.1.19+; older boards report only `effect`, so these mirror it.
   const [active, setActive] = useState('off')
-  const [override, setOverride] = useState<'run' | 'idle' | 'quiet' | null>(null)
+  const [override, setOverride] = useState<LedOverride | null>(null)
   const [palette, setPalette] = useState('rainbow')
   const [color, setColor] = useState('#FFB060')
   const [color2, setColor2] = useState('#0040FF')
@@ -173,6 +182,9 @@ export function LedScreen() {
   const [ballBg, setBallBg] = useState('static')
   const [runEffect, setRunEffect] = useState('none')
   const [idleEffect, setIdleEffect] = useState('none')
+  // $LED/IdleTimeout minutes (0 = never); null = firmware without it, so no control.
+  const [idleTimeout, setIdleTimeout] = useState<number | null>(null)
+  const [idleTimeoutText, setIdleTimeoutText] = useState(String(IDLE_TIMEOUT_DEFAULT))
   const [hasLed, setHasLed] = useState<boolean | null>(null)
   const [galleryOpen, setGalleryOpen] = useState(false)
   // The palette sheet, and which effect its Default tile previews (the effect,
@@ -221,6 +233,9 @@ export function LedScreen() {
       if (s['LED/BallBg']) setBallBg(s['LED/BallBg'])
       if (s['LED/RunEffect']) setRunEffect(s['LED/RunEffect'])
       if (s['LED/IdleEffect']) setIdleEffect(s['LED/IdleEffect'])
+      const it = 'LED/IdleTimeout' in s ? Number(s['LED/IdleTimeout']) || 0 : null
+      setIdleTimeout(it)
+      if (it) setIdleTimeoutText(String(it))
       if (s['LED/Effect'] && s['LED/Effect'] !== 'off') lastOnRef.current = s['LED/Effect']
       setHasLed('LED/Effect' in s)
     } catch {
@@ -286,6 +301,17 @@ export function LedScreen() {
     const label = which === 'run' ? 'Playing' : 'Idle'
     toast.success(effect === 'off' ? `${label} effect saved: LEDs off` : `${label} effect saved: ${effectLabel(effect)}`)
   }
+  // Toggle on restores the minutes in the field (30 the first time); off sends 0.
+  const saveIdleTimeout = (m: number) => {
+    setIdleTimeout(m)
+    send(() => board.setLedIdleTimeout(base!, m))
+  }
+  // Clamp on blur so the field always shows what the table will use.
+  const commitIdleTimeoutText = () => {
+    const m = Math.min(IDLE_TIMEOUT_MAX, Math.max(1, Number(idleTimeoutText) || IDLE_TIMEOUT_DEFAULT))
+    setIdleTimeoutText(String(m))
+    if (m !== idleTimeout) saveIdleTimeout(m)
+  }
   const clearHook = (which: 'run' | 'idle') => {
     if (which === 'run') { setRunEffect('none'); send(() => board.setLedRunEffect(base!, 'none')) }
     else { setIdleEffect('none'); send(() => board.setLedIdleEffect(base!, 'none')) }
@@ -305,6 +331,8 @@ export function LedScreen() {
   const overrideNote =
     override === 'quiet'
       ? 'Still Sands is holding the LEDs off during quiet hours. They come back when quiet hours end.'
+      : override === 'timeout'
+        ? `Turned off after ${idleTimeoutLabel(idleTimeout || IDLE_TIMEOUT_DEFAULT)} idle. They come back on when you turn them on or the table starts moving.`
       : (override === 'run' || override === 'idle') && active !== effect
         ? `Showing “${effectLabel(active)}” instead of “${effectLabel(effect)}”: the “${
             override === 'run' ? 'While playing' : 'While idle'
@@ -574,6 +602,38 @@ export function LedScreen() {
               </View>
             )
           })}
+          {idleTimeout != null ? (
+            <View style={[styles.hookRow, { borderTopColor: colors.border, flexDirection: 'column', alignItems: 'stretch' }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <Text style={{ flex: 1, color: colors.foreground, fontWeight: font.weight.medium }}>Turn off when idle</Text>
+                <Toggle
+                  value={idleTimeout > 0}
+                  onValueChange={(v) => saveIdleTimeout(v ? Math.min(IDLE_TIMEOUT_MAX, Math.max(1, Number(idleTimeoutText) || IDLE_TIMEOUT_DEFAULT)) : 0)}
+                />
+              </View>
+              {idleTimeout > 0 ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                  <Text style={{ color: colors.mutedForeground }}>After</Text>
+                  <TextInput
+                    value={idleTimeoutText}
+                    onChangeText={(t) => setIdleTimeoutText(t.replace(/[^0-9]/g, '').slice(0, 4))}
+                    // onBlur, not onEndEditing: react-native-web (desktop) never fires onEndEditing.
+                    onBlur={commitIdleTimeoutText}
+                    onSubmitEditing={commitIdleTimeoutText}
+                    keyboardType="number-pad"
+                    returnKeyType="done"
+                    maxLength={4}
+                    accessibilityLabel="Minutes idle before the LEDs turn off"
+                    style={[styles.numInput, { color: colors.foreground, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
+                  />
+                  <Text style={{ color: colors.mutedForeground }}>minutes</Text>
+                </View>
+              ) : null}
+              <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+                {idleTimeout > 0 ? `1 to ${IDLE_TIMEOUT_MAX} minutes (24 hours). ` : ''}Counts while the table sits still, including a playlist's pause between patterns. A paused pattern keeps them on.
+              </Text>
+            </View>
+          ) : null}
         </Card>
 
         {/* Strip setup lives in Settings (it's what the strip IS, set once, not what
@@ -1032,6 +1092,7 @@ const styles = StyleSheet.create({
   paletteCell: { flexBasis: '22%', flexGrow: 1, gap: 4, alignItems: 'center', minHeight: 44 },
   paletteSwatch: { alignSelf: 'stretch', height: 28, borderRadius: radius.pill, overflow: 'hidden', flexDirection: 'row' },
   rowSwatch: { width: 56 },
+  numInput: { borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.md, minHeight: 40, width: 90, textAlign: 'center', fontSize: font.size.md },
   hookRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
   colorValue: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   colorPreview: { width: 24, height: 24, borderRadius: 12, borderWidth: 1 },

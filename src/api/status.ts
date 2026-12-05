@@ -3,6 +3,9 @@
 
 import { isNewer } from '../lib/version'
 
+/** What is holding the LED strip apart from the user's effect (`/sand_status` `led.override`). */
+export type LedOverride = 'run' | 'idle' | 'quiet' | 'timeout'
+
 export interface RawStatus {
   state: string // Idle | Run | Hold | Home | Jog | Alarm | ...
   /** "ThetaRho" (round) or "CoreXY"/"Cartesian" (rectangular). Absent on
@@ -54,8 +57,10 @@ export interface RawStatus {
      * Absent on firmware older than v0.1.19 — fall back to `effect`. */
     active?: string
     /** Why `active` differs from `effect`: the hook that is winning ("run" /
-     * "idle") or Still Sands ("quiet"). Absent when nothing is overriding. */
-    override?: 'run' | 'idle' | 'quiet'
+     * "idle"), Still Sands ("quiet") or `$LED/IdleTimeout` having turned the
+     * strip off after the table sat idle ("timeout"). Absent when nothing is
+     * overriding. */
+    override?: LedOverride
     brightness: number
   }
   /** Wall clock — same shape as /sand_time. `synced:false` means the clock isn't
@@ -128,7 +133,7 @@ export interface Status {
   /** LED state, or null if the table has no LEDs configured. `effect` is the
    * user's choice, `active` is what the strip is really showing, and `override`
    * names what is holding the two apart (null = nothing). */
-  led: { effect: string; active: string; override: 'run' | 'idle' | 'quiet' | null; brightness: number } | null
+  led: { effect: string; active: string; override: LedOverride | null; brightness: number } | null
   /** Table wall clock, or null on firmware that doesn't report it. */
   clock: RawTime | null
   /** Firmware version string, or null on firmware that doesn't report it. */
