@@ -2,6 +2,30 @@
 
 Point-in-time notes. Durable rules live in AGENTS.md / CLAUDE.md.
 
+## 2026-12-05: 1.4.9 — Pattern Hub grid no longer bounces after a pick
+
+- **Customer report** (back after a renovation): scroll the hub to the bottom, pick a pattern,
+  "weird scrolling". Picking moved the sync panel out of the grid's header to pin it above the
+  grid. FlatList keeps the old offsets of rows it has unmounted, so its spacers came out a
+  panel's height off, again and again: logged on the sim as the content height stepping down
+  by exactly 138.7 pt (the signed-out panel + margin) while iOS clamped the offset each time.
+  Matching the heights first (hint kept, Deselect slot reserved, margins) did NOT fix it: the
+  rule is that the header must not change height at all while scrolled down.
+- **Fix**: the pinned panel floats over the grid and its header slot keeps its measured height;
+  the table-status line under Sync to table always takes its line (blank when there's no
+  reason); pull-to-refresh's spinner is offset below the floating panel (`progressViewOffset`,
+  honoured on iOS Fabric). Owner checked the floating panel on the iOS sim with scroll/layout
+  logging (no list resize after a pick); the status-line slot and spinner offset went out
+  checked only by tsc and the iOS/web exports.
+- Known, accepted: a sync's progress panel is taller than its slot, so at the top of the list it
+  covers part of the header; signing in while patterns are picked leaves the slot at the
+  sign-in panel's height until Deselect.
+- **Builds from a clean clone pair** again (the main checkout still holds the notification
+  work). **Android**: versionCode 35 to production with `changelogs/35.txt`. **iOS**: build 34
+  (cloud, iphoneos27.1), altool, `fastlane deliver --skip_screenshots`, attached + submitted
+  through the ASC API: WAITING_FOR_REVIEW, build 34 attached (verified). **Desktop**: v1.4.9
+  released by hand (notarized app in the dmg + exe); `releases/latest` = v1.4.9.
+
 ## 2026-12-05: 1.4.8 + firmware v0.3.1 — LEDs off after the table sits idle
 
 - **Why**: a firmware-only owner missed the Pi's "LED idle timeout": the idle effect stayed on
