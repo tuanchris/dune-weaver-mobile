@@ -315,7 +315,14 @@ thumbnails from the card's **preview bundle** instead — see the previewSync bu
   is fixed (like the Library tab); the panel is the grid's first header item and scrolls away, so
   browsing gets the whole screen. It PINS above the grid (never at the bottom: on iOS 26 a tab
   screen's bottom is under the glass tab bar and the mini player) only while something is picked
-  or a sync runs; the two spots line up, so the tiles don't jump when it moves. The grid: a
+  or a sync runs, FLOATING over the grid (tiles scroll under it) while its header slot keeps its
+  measured height, so the two spots line up and the tiles don't jump. **The grid's header must
+  never change height while it's scrolled down**: FlatList keeps the old offsets of rows it has
+  unmounted, its spacers come out off by the change, again and again, and the page bounced up
+  and down after a pick at the bottom (customer report, 2026-12-05; moving the panel out of the
+  header did that). So a pick changes nothing else there either: the hint stays, Deselect
+  keeps its slot while hidden, and the panel's table-status line is always there (blank when the
+  table can take a sync). The grid: a
   tile's glyph marks what's still MISSING, like the Library's phone glyph (cloud = only on the
   hub, phone = on this phone but not the table, none = on the table; never a check, which would
   read as the pick badge). Tap to pick (the panel's **Deselect** drops the picks; never "Clear",

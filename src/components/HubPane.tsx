@@ -281,12 +281,18 @@ export function HubPane({ active }: { active: boolean }) {
   const panelColors = { backgroundColor: colors.card, borderColor: colors.border }
 
   // The account, or the sync buttons once signed in as a plan owner. At the top
-  // of the grid, scrolling with it; pinned above it (never at the bottom: on
+  // of the grid, scrolling with it; pinned at the top (never at the bottom: on
   // iOS 26 a tab screen's bottom is under the glass tab bar and the mini player)
-  // while picks or a sync need the buttons in reach. At the top of the list the
-  // two spots coincide, and further down the header shrinks as much as the
-  // pinned copy grows, so the tiles don't jump when it moves.
+  // while picks or a sync need the buttons in reach. The pinned copy FLOATS over
+  // the grid and its slot in the header keeps its measured height: the grid's
+  // header must never change height while it's scrolled down. FlatList keeps
+  // the old offsets of the rows it has unmounted, so its spacers came out a
+  // header-change off, over and over, and the page bounced up and down after a
+  // pick at the bottom. For the same reason a pick changes nothing else in the
+  // header (the hint stays; Deselect keeps its slot while hidden), which also
+  // keeps the floating copy exactly over its slot at the top of the list.
   const pinned = running || selected.size > 0
+  const [slot, setSlot] = useState(0)
   const panel = progress?.since != null ? (
     // A batch an earlier run of the app started: the system is still sending it.
     <View>
@@ -356,7 +362,14 @@ export function HubPane({ active }: { active: boolean }) {
     <View style={styles.panelBody}>
       <View style={styles.summaryRow}>
         <Text style={[small, { flex: 1 }]}>{summary}</Text>
-        {!all ? <Button title="Deselect" variant="ghost" disabled={running} onPress={() => setSelected(new Set())} /> : null}
+        <View
+          style={{ opacity: all ? 0 : 1 }}
+          pointerEvents={all ? 'none' : 'auto'}
+          accessibilityElementsHidden={all}
+          importantForAccessibility={all ? 'no-hide-descendants' : 'auto'}
+        >
+          <Button title="Deselect" variant="ghost" disabled={running || all} onPress={() => setSelected(new Set())} />
+        </View>
       </View>
       <Button
         title="Sync to table"
@@ -365,7 +378,10 @@ export function HubPane({ active }: { active: boolean }) {
         disabled={running || needTable.length === 0 || !!tableReason}
         onPress={confirmTable}
       />
-      {tableReason && needTable.length ? <Text style={small}>{tableReason}</Text> : null}
+      {/* Its line is always there (blank when the table can take a sync): it follows the live status, and the header must not change height. */}
+      <Text style={small} accessible={!!(tableReason && needTable.length)}>
+        {tableReason && needTable.length ? tableReason : ' '}
+      </Text>
     </View>
   ) : null
 
@@ -401,59 +417,71 @@ export function HubPane({ active }: { active: boolean }) {
         </Pressable>
       </View>
 
-      {pinned && panel ? <View style={[styles.panel, styles.pinned, panelColors]}>{panel}</View> : null}
-
       {catalog ? (
-        <HubGrid
-          catalog={shown}
-          selected={selected}
-          onPhone={onPhone}
-          onTable={onTable}
-          updated={updated}
-          disabled={running}
-          onToggle={toggle}
-          onDetail={setDetail}
-          refreshing={loading}
-          onRefresh={load}
-          header={
-            <View>
-              {!pinned && panel ? <View style={[styles.panel, styles.inList, panelColors]}>{panel}</View> : null}
-              {twoSizes && board ? (
-                <View style={[styles.panel, styles.inList, styles.panelBody, panelColors]}>
-                  <Text style={[styles.optionTitle, { color: colors.foreground }]}>Versions for this table</Text>
-                  <Segmented
-                    fill
-                    value={sizing.table}
-                    options={HUB_TABLES.map((h) => ({ value: h.id, label: h.label }))}
-                    onChange={(t) => setHubTable(board.id, t)}
-                  />
-                  <Text style={small}>
-                    Patterns made in both sizes show their {hubTableLabel(sizing.table)} version. Touch and hold one to pick its version on its own.
+        <View style={{ flex: 1 }}>
+          <HubGrid
+            catalog={shown}
+            selected={selected}
+            onPhone={onPhone}
+            onTable={onTable}
+            updated={updated}
+            disabled={running}
+            onToggle={toggle}
+            onDetail={setDetail}
+            refreshing={loading}
+            onRefresh={load}
+            // The pull-to-refresh spinner would draw under the floating panel.
+            refreshOffset={pinned ? slot + spacing.md : 0}
+            header={
+              <View>
+                {panel && pinned ? <View style={[styles.inList, { height: slot }]} /> : null}
+                {panel && !pinned ? (
+                  <View onLayout={(e) => setSlot(e.nativeEvent.layout.height)} style={[styles.panel, styles.inList, panelColors]}>
+                    {panel}
+                  </View>
+                ) : null}
+                {twoSizes && board ? (
+                  <View style={[styles.panel, styles.inList, styles.panelBody, panelColors]}>
+                    <Text style={[styles.optionTitle, { color: colors.foreground }]}>Versions for this table</Text>
+                    <Segmented
+                      fill
+                      value={sizing.table}
+                      options={HUB_TABLES.map((h) => ({ value: h.id, label: h.label }))}
+                      onChange={(t) => setHubTable(board.id, t)}
+                    />
+                    <Text style={small}>
+                      Patterns made in both sizes show their {hubTableLabel(sizing.table)} version. Touch and hold one to pick its version on its own.
+                    </Text>
+                  </View>
+                ) : null}
+                {shown.length ? (
+                  <Text style={[small, styles.hint]}>
+                    {filtered ? plural(shown.length, 'pattern') : `${catalog.length} patterns from duneweaver.com`}. Tap to pick some, or sync them
+                    all. Touch and hold for details.
                   </Text>
-                </View>
-              ) : null}
-              {all && shown.length ? (
-                <Text style={[small, styles.hint]}>
-                  {filtered ? plural(shown.length, 'pattern') : `${catalog.length} patterns from duneweaver.com`}. Tap to pick some, or sync them
-                  all. Touch and hold for details.
-                </Text>
-              ) : null}
+                ) : null}
+              </View>
+            }
+            empty={
+              <View style={styles.center}>
+                <EmptyState icon="search-off" text={tag && q ? `No ${tag} patterns match “${query.trim()}”.` : 'No hub patterns match.'} />
+                <Button
+                  title="Show all patterns"
+                  variant="secondary"
+                  onPress={() => {
+                    setQuery('')
+                    setTag(null)
+                  }}
+                />
+              </View>
+            }
+          />
+          {pinned && panel ? (
+            <View style={[styles.pinned, { backgroundColor: colors.background }]}>
+              <View style={[styles.panel, panelColors]}>{panel}</View>
             </View>
-          }
-          empty={
-            <View style={styles.center}>
-              <EmptyState icon="search-off" text={tag && q ? `No ${tag} patterns match “${query.trim()}”.` : 'No hub patterns match.'} />
-              <Button
-                title="Show all patterns"
-                variant="secondary"
-                onPress={() => {
-                  setQuery('')
-                  setTag(null)
-                }}
-              />
-            </View>
-          }
-        />
+          ) : null}
+        </View>
       ) : error ? (
         <View style={styles.center}>
           <EmptyState icon="cloud-off" text={error} />
@@ -621,11 +649,12 @@ interface HubGridProps {
   onDetail: (p: HubPattern) => void
   refreshing: boolean
   onRefresh: () => void
+  refreshOffset: number
   header: React.ReactElement
   empty: React.ReactElement
 }
 
-function HubGrid({ catalog, selected, onPhone, onTable, updated, disabled, onToggle, onDetail, refreshing, onRefresh, header, empty }: HubGridProps) {
+function HubGrid({ catalog, selected, onPhone, onTable, updated, disabled, onToggle, onDetail, refreshing, onRefresh, refreshOffset, header, empty }: HubGridProps) {
   const colors = useTheme((s) => s.colors)
   const { cols, thumb } = thumbGrid(useScreenWidth(), spacing.md)
   return (
@@ -637,7 +666,7 @@ function HubGrid({ catalog, selected, onPhone, onTable, updated, disabled, onTog
       contentContainerStyle={{ padding: spacing.md, paddingBottom: SCROLL_BOTTOM_PAD }}
       columnWrapperStyle={{ gap: spacing.md }}
       keyboardDismissMode="on-drag"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} progressViewOffset={refreshOffset} />}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
       renderItem={({ item: p }) => {
@@ -695,8 +724,8 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, fontSize: font.size.md, paddingVertical: 0 },
   iconBtn: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, width: 44, height: 44 },
   panel: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.md },
-  // The list's content padding (spacing.md) puts the in-list copy where the pinned one sits.
-  pinned: { marginHorizontal: spacing.md, marginTop: spacing.sm },
+  // Floats over the grid; the list's content padding (spacing.md) puts the in-list slot right under it.
+  pinned: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: spacing.md, paddingTop: spacing.md },
   inList: { marginBottom: spacing.md },
   panelBody: { gap: spacing.sm },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 32 },

@@ -1,0 +1,2 @@
+• Pattern Hub: picking a pattern further down the grid no longer makes the page bounce up and down
+• While patterns are picked, the Pattern Hub’s Sync panel floats over the top of the grid, so the tiles stay where they are

@@ -21,6 +21,13 @@ export interface AppReleaseNote {
 
 export const APP_CHANGELOG: AppReleaseNote[] = [
   {
+    version: '1.4.9',
+    notes: [
+      '• Pattern Hub: picking a pattern further down the grid no longer makes the page bounce up and down',
+      '• While patterns are picked, the Pattern Hub’s Sync panel floats over the top of the grid, so the tiles stay where they are',
+    ].join('\n'),
+  },
+  {
     version: '1.4.8',
     notes: [
       '• Turn the LEDs off when the table sits idle: LEDs › While playing or idle › Turn off when idle, after 1 minute to 24 hours (needs table firmware v0.3.1)',

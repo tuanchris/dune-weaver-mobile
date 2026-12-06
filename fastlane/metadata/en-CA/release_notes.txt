@@ -1,2 +1,2 @@
-• Turn the LEDs off when the table sits idle: LEDs › While playing or idle › Turn off when idle, after 1 minute to 24 hours (needs table firmware v0.3.1)
-• When the idle timer has turned the LEDs off, the LED screen says so, and the power button turns them back on
+• Pattern Hub: picking a pattern further down the grid no longer makes the page bounce up and down
+• While patterns are picked, the Pattern Hub’s Sync panel floats over the top of the grid, so the tiles stay where they are
