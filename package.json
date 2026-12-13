@@ -55,7 +55,8 @@
     "check-text": "node scripts/check-text.mjs",
     "gen-sand": "node scripts/gen-sand.mjs",
     "gen-sand-previews": "node scripts/gen-sand-previews.mjs",
-    "check-sand-shim": "node scripts/check-sand-shim.mjs"
+    "check-sand-shim": "node scripts/check-sand-shim.mjs",
+    "check-android-launch": "sh scripts/check-android-launch.sh"
   },
   "private": true
 }

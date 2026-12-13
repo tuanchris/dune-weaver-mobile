@@ -1245,7 +1245,8 @@ thumbnails from the card's **preview bundle** instead — see the previewSync bu
   layout and style — run it after touching `src/lib/sandText`), `npm run check-hub-auth` (`scripts/check-hub-auth.mjs`: PKCE and the refresh/sign-out
   rules — run it after touching `lib/hubAuth.ts` or `lib/pkce.mjs`), and `npm run check-sand-shim`
   (`scripts/check-sand-shim.mjs`, headless Chrome — run it after touching `lib/floatLinearShim.mjs`
-  or after `npm run gen-sand`).
+  or after `npm run gen-sand`), and before every Android release `npm run check-android-launch`
+  (see "Android R8 is ON").
 - **Native tab bar** (`src/components/AppTabs.tsx`, iOS + Android): `createNativeBottomTabNavigator`
   from `@react-navigation/bottom-tabs/unstable` — an UNSTABLE API; re-check it after any
   react-navigation / react-native-screens upgrade.
@@ -1321,7 +1322,12 @@ thumbnails from the card's **preview bundle** instead — see the previewSync bu
   Room 2.6.1's own rule keeps the class with no members, which R8's full mode reads as "not the
   constructor". 1.5.0 shipped without it and crashed on every Android launch, in
   `androidx.startup.InitializationProvider`, before any JS ran). Libraries with their own consumer rules (React Native,
-  Expo modules, screens, svg) need nothing here. After adding a native module, check a release build
+  Expo modules, screens, svg) need nothing here. **Every Android release** first runs
+  `npm run check-android-launch -- <apk>` on a release apk of the release commit (`eas build --local
+  -p android --profile preview`), on a phone or, with none attached, the `dw_shot` emulator: it
+  installs, cold-starts and fails on a crash or exit within 15 s. R8 runs only in release builds, so
+  no other check sees what it strips (1.5.0 shipped a launch crash this would have failed). It
+  catches launch-time strips only: after adding a native module, also check a release build
   on a phone: mDNS discovery, the sand preview, uploads, sign-in. Resource shrinking stays off (Expo's
   assets are looked up by name). Play's other 1.4.0 note, "deprecated APIs or parameters for
   edge-to-edge", can't be cleared from the app: `dexdump` of the bundle finds `Window.setStatusBarColor`
