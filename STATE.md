@@ -2,6 +2,34 @@
 
 Point-in-time notes. Durable rules live in AGENTS.md / CLAUDE.md.
 
+## 2026-12-13: 1.5.0 + firmware v0.3.3 — LED data pin, home on start, notifications
+
+- **Firmware v0.3.3** = v0.3.2 + `$LED/Pin` (NVS override of `leds: data_pin`, read at boot;
+  accepts only free native-output GPIOs minus strapping/console/flash pins — ESP32 also 9/10/29,
+  S3 also 35-37; `/sand_settings` adds `LED/Pins`, `LED/PinActive`, `LED/PinConfig`; a stored
+  pin not free at boot falls back to `data_pin`, untested) + `$Sand/HomeOnBoot` (default ON;
+  OFF skips the homing startup line; ON homes even with none, so **S3 tables now home at
+  power-on**, owner's call). On DWMP: pins listed 4,18,19,22,23,25,26,27,32 (9/10/29 showed up
+  on the first build and were reserved), 36/16/12 refused, 18 and 25 applied after `$Bye`,
+  HomeOnBoot OFF/ON both ways. `$CD` writes NVS values (LED count etc.) into the file as its
+  defaults and drops comments (checked with a scratch `cdtest.yaml`). Torture gate on the
+  release build: CLEAN, 5901 requests, 0 reboots, 0 alerts, heap_min 19.7 KB, lowest
+  heap_largest 23.5 KB. DWMP runs the published v0.3.3 image (`$I` = v0.3.3). S3 not run.
+- **Held back from v0.3.3** (owner's call): the CoreXY two-square split, homing `park_mm` and
+  the `releaseMotors` backport, unrun on a rectangle. They're on the local firmware branch
+  `corexy-split-wip` (not pushed); the main firmware checkout still has its uncommitted WIP.
+- **App 1.5.0**: Settings › LED strip › Data pin (pending note + Restart table via `stopFirst`),
+  the owner's Homing work (Home on start, sensored homing via `$CD`) and notifications, the
+  sand-preview caption fix. Owner tested on iPhone against DWMP. Android R8 build NOT checked
+  on a phone (none attached): first release with expo-notifications / task-manager /
+  background-task.
+- **Builds from git worktrees** at the release commits (`_release-1.5.0/`), assets copied in.
+  **iOS**: build 35 (cloud), altool, `fastlane deliver --skip_screenshots` (copy
+  `demo_password.txt` too, it's gitignored), attached + submitted via the ASC API:
+  WAITING_FOR_REVIEW, build 35 verified. **Android**: versionCode 36 to production, named
+  1.5.0, `changelogs/36.txt` (androidpublisher API). **Desktop**: v1.5.0 by hand (notarized),
+  notes without the notifications bullet (phone-only); `releases/latest` = v1.5.0.
+
 ## 2026-12-05: 1.4.9 — Pattern Hub grid no longer bounces after a pick
 
 - **Customer report** (back after a renovation): scroll the hub to the bottom, pick a pattern,
