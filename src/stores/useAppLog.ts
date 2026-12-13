@@ -73,8 +73,15 @@ export function appLogText(): string {
     .join('\n')
 }
 
-/** Load the persisted tail and hook uncaught JS errors. Call once at startup. */
-export async function initAppLog(): Promise<void> {
+/** Load the persisted tail and hook uncaught JS errors. Once per process (App.tsx, and lib/notify.ts's
+ * background task, which may run first): logging before it would persist a tail without the saved one. */
+let inited: Promise<void> | null = null
+export function initAppLog(): Promise<void> {
+  inited ??= loadAppLog()
+  return inited
+}
+
+async function loadAppLog(): Promise<void> {
   try {
     const raw = await AsyncStorage.getItem(STORAGE_KEY)
     if (raw) {

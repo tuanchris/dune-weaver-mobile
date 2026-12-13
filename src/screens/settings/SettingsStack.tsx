@@ -22,6 +22,9 @@ import { SecurityCard } from '../../components/SecurityCard'
 import { DiagnosticsCard } from '../../components/DiagnosticsCard'
 import { FirmwareCard, AppVersionCard } from '../../components/UpdatesCard'
 import { Acknowledgements } from '../../components/Acknowledgements'
+import { NotifyToggle } from '../../components/NotifyToggle'
+import { NOTIFY_SUPPORTED } from '../../lib/notify'
+import { Card } from '../../components/ui'
 import type { SettingsStackParamList } from '../../navigation'
 
 const Stack = createNativeStackNavigator<SettingsStackParamList>()
@@ -45,7 +48,16 @@ function PasswordPage(): React.JSX.Element {
 // Not gated: an update stops the running table itself, after saying so.
 function FirmwarePage(): React.JSX.Element {
   const base = useActiveBase()
-  return <SettingsPage title="Firmware" table>{base ? <FirmwareCard base={base} /> : null}</SettingsPage>
+  return (
+    <SettingsPage title="Firmware" table>
+      {base ? <FirmwareCard base={base} /> : null}
+      {NOTIFY_SUPPORTED ? (
+        <Card>
+          <NotifyToggle kind="fw" title="Notify me about updates" detail="When new firmware is out for any of your tables. This phone checks now and then, when the system lets it (often overnight)." />
+        </Card>
+      ) : null}
+    </SettingsPage>
+  )
 }
 
 function DiagnosticsPage(): React.JSX.Element {

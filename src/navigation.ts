@@ -1,4 +1,4 @@
-import type { NavigationProp, NavigatorScreenParams } from '@react-navigation/native'
+import { createNavigationContainerRef, type NavigationProp, type NavigatorScreenParams } from '@react-navigation/native'
 
 /**
  * Settings is a stack inside its tab (screens/settings/SettingsStack.tsx): a
@@ -39,3 +39,6 @@ export type TabParamList = {
 // Navigator-agnostic: the same types serve the native tabs and the web JS tabs.
 export type TabNav = NavigationProp<TabParamList>
 export type SettingsNav = NavigationProp<SettingsStackParamList>
+
+/** The app's NavigationContainer (App.tsx), for navigating from outside a screen (a notification tap). */
+export const navigationRef = createNavigationContainerRef<TabParamList>()

@@ -30,6 +30,9 @@ export interface Board {
   /** The table's config name (`$/name`, "Dune Weaver Gold ThetaRho"), read off the
    * board: which model a round table is, for its size (lib/tableSize.ts). */
   model?: string
+  /** The firmware version the table last reported (status.fw), kept so the
+   * background update check (lib/notify.ts) knows which tables are behind. */
+  fw?: string
   /** A round table's size set by hand (Settings › Table size), mm; unset = its model's. */
   size?: { diameter: number; ball: number }
   /** Which Pattern Hub versions a table between the hub's sizes (a DW Gold) takes:
@@ -70,6 +73,7 @@ interface BoardsStore {
   /** Remember a rectangular table's size (no-op when unchanged). */
   setTravel: (base: string, travel: [number, number]) => void
   setModel: (base: string, model: string) => void
+  setFw: (base: string, fw: string) => void
   /** null = back to the model's size. */
   setSize: (id: string, size: { diameter: number; ball: number } | null) => void
   /** Hub versions: with a pattern id, that pattern's (mix and match); without, every pattern's (drops the per-pattern picks). */
@@ -178,6 +182,14 @@ export const useBoards = create<BoardsStore>((set, get) => ({
 
   setModel: (base, model) => {
     const boards = get().boards.map((b) => (b.base === base && b.model !== model ? { ...b, model } : b))
+    if (boards.some((b, i) => b !== get().boards[i])) {
+      set({ boards })
+      persist(boards, get().activeId)
+    }
+  },
+
+  setFw: (base, fw) => {
+    const boards = get().boards.map((b) => (b.base === base && b.fw !== fw ? { ...b, fw } : b))
     if (boards.some((b, i) => b !== get().boards[i])) {
       set({ boards })
       persist(boards, get().activeId)

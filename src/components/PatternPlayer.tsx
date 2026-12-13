@@ -197,13 +197,16 @@ export function PatternPlayer({ name, autoplay, frameWidth, caption = true, onFu
   ) : (
     <PatternThumb name={name} size={width} />
   )
+  const sandNote = `Simulated sand on a ${SAND_LABEL[table]}. The table doesn’t move.`
+  // "Simulating" only while the sand catches up on its own (after a seek): while playing
+  // or dragging, the engine paces playback and flips simulating ↔ ready frame by frame.
   const note = !sand
     ? 'A preview on this phone. The table doesn’t move.'
     : sandState.phase === 'clearing'
       ? 'Clearing the sand first, as the table does…'
-      : sandState.phase === 'simulating'
+      : sandState.phase === 'simulating' && !sandState.playing && !dragging
         ? 'Simulating the sand…'
-        : `Simulated sand on a ${SAND_LABEL[table]}. The table doesn’t move.`
+        : sandNote
 
   return (
     <View style={caption ? styles.page : styles.bare}>
@@ -272,9 +275,15 @@ export function PatternPlayer({ name, autoplay, frameWidth, caption = true, onFu
         </View>
       ) : null}
       {caption ? (
-        <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, textAlign: 'center' }}>
-          {note}
-        </Text>
+        // The slot is as tall as the longest note (laid out invisibly), the note drawn
+        // over it: Browse's sheet is content-height, and a one-line note swapping with
+        // a two-line one bounced the whole sheet up and down.
+        <View>
+          <Text aria-hidden style={[styles.note, { color: colors.mutedForeground, opacity: 0 }]}>
+            {sand ? sandNote : note}
+          </Text>
+          <Text style={[styles.note, StyleSheet.absoluteFill, { color: colors.mutedForeground }]}>{note}</Text>
+        </View>
       ) : null}
     </View>
   )
@@ -337,6 +346,7 @@ export function PathDrawing({ path, width, height, index, x, y }: { path: Playba
 const styles = StyleSheet.create({
   page: { alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.lg },
   bare: { alignItems: 'center', gap: spacing.sm },
+  note: { fontSize: font.size.sm, textAlign: 'center' },
   frame: { borderWidth: 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   overlay: { alignItems: 'center', justifyContent: 'center', gap: spacing.xs, padding: spacing.lg },
   transport: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: '100%' },

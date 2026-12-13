@@ -8,7 +8,7 @@
 import { PREVIEW } from '../../assets/pattern-manifest'
 import type { RawStatus, RawTime } from './status'
 import { LED_PALETTE_LIST } from '../lib/ledPalettes'
-import type { ClearMode, LedSliderReset, WifiMode, WifiScanResult, WifiStatus, WifiWriteResult } from './board'
+import type { ClearMode, HomingConfig, LedSliderReset, WifiMode, WifiScanResult, WifiStatus, WifiWriteResult } from './board'
 
 /** Sentinel base for the demo table. Real bases are http(s) URLs, so this never
  *  collides; `isDemoBase` gates the dispatch. */
@@ -67,6 +67,10 @@ function defaultSettings(): Record<string, string> {
     'LED/Intensity': '128',
     'LED/Count': '49',
     'LED/Order': 'GRB',
+    'LED/Pin': '-1',
+    'LED/PinActive': '32',
+    'LED/PinConfig': '32',
+    'LED/Pins': '4,18,19,22,23,25,26,27,32',
     'LED/Direction': 'cw',
     'LED/Align': '0',
     'LED/BallSize': '3',
@@ -78,6 +82,7 @@ function defaultSettings(): Record<string, string> {
     'LED/IdleTimeout': '0',
     'Sand/HomingMode': 'sensor',
     'Sand/ThetaOffset': '0',
+    'Sand/HomeOnBoot': 'ON',
     'Playlist/Mode': 'loop',
     'Playlist/Shuffle': 'OFF',
     'Playlist/PauseTime': '0',
@@ -110,6 +115,11 @@ const S: DemoState = {
   playlist: { active: false, name: '', index: 0, files: [] },
   settings: defaultSettings(),
   hostname: 'duneweaver-demo',
+}
+
+const DEMO_HOMING: HomingConfig = {
+  x: { mposMm: 0, pulloffMm: 0.31, positiveDirection: true },
+  y: { mposMm: 0.15, pulloffMm: 0.1, positiveDirection: false },
 }
 
 const wait = (ms = 120) => new Promise<void>((r) => setTimeout(r, ms))
@@ -299,6 +309,16 @@ export const demoBoard = {
   setPlaylistAutoHome: async (_b: string, n: number) => setKey('Playlist/AutoHome', String(Math.max(0, Math.round(n)))),
   setHomingMode: async (_b: string, m: 'sensor' | 'crash') => setKey('Sand/HomingMode', m),
   setThetaOffset: async (_b: string, deg: number) => setKey('Sand/ThetaOffset', String(Math.round(deg))),
+  setHomeOnBoot: async (_b: string, on: boolean) => setKey('Sand/HomeOnBoot', on ? 'ON' : 'OFF'),
+  readHomingConfig: async (): Promise<HomingConfig> => {
+    await wait(60)
+    return { x: { ...DEMO_HOMING.x }, y: { ...DEMO_HOMING.y } }
+  },
+  writeHomingConfig: async (_b: string, next: HomingConfig): Promise<void> => {
+    await wait(80)
+    DEMO_HOMING.x = { ...next.x }
+    DEMO_HOMING.y = { ...next.y }
+  },
   setPlaylistAutostart: async (_b: string, name: string) => setKey('Playlist/Autostart', name),
   setPlaylistAutostartMode: async (_b: string, m: string) => setKey('Playlist/AutostartMode', m),
   setPlaylistAutostartShuffle: async (_b: string, on: boolean) => setKey('Playlist/AutostartShuffle', on ? 'ON' : 'OFF'),
@@ -320,6 +340,7 @@ export const demoBoard = {
   setLedIntensity: async (_b: string, v: number) => setKey('LED/Intensity', String(Math.round(v))),
   setLedCount: async (_b: string, n: number) => setKey('LED/Count', String(Math.round(n))),
   setLedOrder: async (_b: string, order: string) => setKey('LED/Order', order.toUpperCase()),
+  setLedPin: async (_b: string, gpio: number) => setKey('LED/Pin', String(Math.round(gpio))),
   setLedDirection: async (_b: string, d: 'cw' | 'ccw') => setKey('LED/Direction', d),
   setLedAlign: async (_b: string, deg: number) => setKey('LED/Align', String(Math.round(deg))),
   setLedBallSize: async (_b: string, n: number) => setKey('LED/BallSize', String(Math.round(n))),
@@ -375,7 +396,12 @@ export const demoBoard = {
   syncTime: ok,
   setHostname: async (_b: string, hostname: string) => { await wait(80); S.hostname = hostname },
   unlock: async () => { if (S.machine !== 'Run') S.machine = 'Idle' },
-  reboot: ok,
+  // A restart applies $LED/Pin, as on a real table.
+  reboot: async () => {
+    await wait(80)
+    const pin = Number(S.settings['LED/Pin'])
+    S.settings['LED/PinActive'] = pin >= 0 ? String(pin) : S.settings['LED/PinConfig']
+  },
   uploadTextFile: ok,
   deleteSdFile: ok,
 }

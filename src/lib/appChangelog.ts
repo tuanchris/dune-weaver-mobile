@@ -21,6 +21,16 @@ export interface AppReleaseNote {
 
 export const APP_CHANGELOG: AppReleaseNote[] = [
   {
+    version: '1.5.0',
+    notes: [
+      '• Move the LED strip to another pin: Settings › LED strip › Data pin lists the pins that are free on your table’s board, and a restart moves the strip (needs table firmware v0.3.3)',
+      '• Home on start: Settings › Homing can stop the table homing when it powers on (needs table firmware v0.3.3)',
+      '• Sensored homing: Settings › Homing shows each axis’s home position, pull-off and direction, and saves your changes to the table',
+      '• Notifications: get a notification when new patterns are on the Pattern Hub (Settings › duneweaver.com) or a firmware update is out (Settings › Firmware). Both stay off until you turn them on',
+      '• Sand preview: the pattern sheet no longer jumps up and down while the preview plays fast',
+    ].join('\n'),
+  },
+  {
     version: '1.4.9',
     notes: [
       '• Pattern Hub: picking a pattern further down the grid no longer makes the page bounce up and down',

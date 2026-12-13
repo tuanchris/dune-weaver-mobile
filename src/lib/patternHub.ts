@@ -217,12 +217,18 @@ export function useNewHubPatterns(): HubPattern[] {
   const on = visible && !rect && member
   return useMemo(() => {
     if (!raw || !on) return []
-    const skip = new Set([...seen, ...shown])
-    const has = useLibrary.getState().has
-    return forTable(raw, board).filter((p) => !skip.has(p.id) && !has(p.name))
+    return newHubPatterns(raw, board, [...seen, ...shown])
     // library: has() reads it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [raw, board, library, seen, shown, on])
+}
+
+/** The catalog's patterns, in `board`'s version, that the phone lacks and `skip`
+ * doesn't name: the red mark's (useNewHubPatterns) and the notification's (lib/notify.ts) rule. */
+export function newHubPatterns(patterns: HubPattern[], board: Board | null | undefined, skip: Iterable<string>): HubPattern[] {
+  const ids = new Set(skip)
+  const { has } = useLibrary.getState()
+  return forTable(patterns, board).filter((p) => !ids.has(p.id) && !has(p.name))
 }
 
 /**

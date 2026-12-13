@@ -63,6 +63,22 @@ export interface WifiWriteResult {
   message?: string
 }
 
+/** Per-axis sensored homing parameters from FluidNC's config.yaml. */
+export interface AxisHomingConfig {
+  /** Machine position assigned at the switch (axes.<axis>.homing.mpos_mm). */
+  mposMm: number
+  /** Distance to back off the switch after triggering (axes.<axis>.motor0.pulloff_mm, ≥ 0.1). */
+  pulloffMm: number
+  /** Approach direction toward the switch (axes.<axis>.homing.positive_direction). */
+  positiveDirection: boolean
+}
+
+/** Sensored homing parameters persisted in FluidNC's config.yaml. */
+export interface HomingConfig {
+  x: AxisHomingConfig
+  y: AxisHomingConfig
+}
+
 /** Clear-before-run modes accepted by the firmware's $Sand/Run command. */
 export type ClearMode = 'none' | 'adaptive' | 'in' | 'out' | 'sideway' | 'random'
 // The app's ONE clear vocabulary — every picker/label reads these (default first).
@@ -784,6 +800,54 @@ const realBoard = {
   /** Sensor-homing angular offset in degrees, so the radial arm points East.
    * Idle-gated by the firmware. */
   setThetaOffset: (base: string, deg: number) => command(base, `$Sand/ThetaOffset=${Math.round(deg)}`),
+  /** Whether the table automatically homes on power-up / boot ($Sand/HomeOnBoot). */
+  setHomeOnBoot: (base: string, on: boolean) => command(base, `$Sand/HomeOnBoot=${on ? 'ON' : 'OFF'}`),
+  /** Read sensored homing parameters from FluidNC's runtime config tree.
+   * 503s while the table is moving. Reads sequentially inside one gate slot
+   * so status polling keeps the second socket. */
+  readHomingConfig: async (base: string): Promise<HomingConfig> => {
+    const num = async (path: string) => {
+      const v = parseFloat(await readConfig(base, path))
+      if (!Number.isFinite(v)) throw new Error(`bad config number for ${path}`)
+      return v
+    }
+    const bool = async (path: string) => (await readConfig(base, path)).trim().toLowerCase() === 'true'
+    const readAxis = async (axis: 'x' | 'y'): Promise<AxisHomingConfig> => ({
+      mposMm: await num(`$/axes/${axis}/homing/mpos_mm`),
+      pulloffMm: await num(`$/axes/${axis}/motor0/pulloff_mm`),
+      positiveDirection: await bool(`$/axes/${axis}/homing/positive_direction`),
+    })
+    const x = await readAxis('x')
+    const y = await readAxis('y')
+    return { x, y }
+  },
+  /** Update changed sensored homing parameters in memory and persist config.yaml
+   * via $CD=<Config/Filename>. Requires the table to be Idle. */
+  writeHomingConfig: async (base: string, next: HomingConfig, prev?: HomingConfig): Promise<void> => {
+    const fmt = (v: number) => String(Number(v.toFixed(4)))
+    const cmds: string[] = []
+    for (const axis of ['x', 'y'] as const) {
+      const n = next[axis]
+      const p = prev?.[axis]
+      const mpos = Number(n.mposMm.toFixed(4))
+      const pulloff = Math.max(0.1, Number(n.pulloffMm.toFixed(4)))
+      if (!p || mpos !== Number(p.mposMm.toFixed(4))) cmds.push(`$/axes/${axis}/homing/mpos_mm=${fmt(mpos)}`)
+      if (!p || pulloff !== Number(p.pulloffMm.toFixed(4))) cmds.push(`$/axes/${axis}/motor0/pulloff_mm=${fmt(pulloff)}`)
+      if (!p || n.positiveDirection !== p.positiveDirection) {
+        cmds.push(`$/axes/${axis}/homing/positive_direction=${n.positiveDirection ? 'true' : 'false'}`)
+      }
+    }
+    if (cmds.length === 0) return
+    for (const c of cmds) await command(base, c)
+    let filename = 'config.yaml'
+    try {
+      const f = (await readConfig(base, '$Config/Filename')).trim()
+      if (f) filename = f
+    } catch {
+      // fall back to default config.yaml
+    }
+    await command(base, `$CD=${filename}`)
+  },
   /** Playlist to auto-run on boot once the table reaches Idle ("" = off).
    * `name` is the bare playlist name. */
   setPlaylistAutostart: (base: string, name: string) => command(base, `$Playlist/Autostart=${name}`),
@@ -817,6 +881,10 @@ const realBoard = {
   /** Wire color order (GRB, RGB, …, GRBW for RGBW strips) — firmware with $LED/Order
    * only (present in /sand_settings). A setting: idle/paused only, applies next frame. */
   setLedOrder: (base: string, order: string) => command(base, `$LED/Order=${order}`),
+  /** The strip's data GPIO in place of config.yaml's data_pin (-1 = data_pin), firmware
+   * listing `LED/Pin`; read at boot, so it applies after a restart. The board refuses a
+   * GPIO outside `/sand_settings`' `LED/Pins`. */
+  setLedPin: (base: string, gpio: number) => command(base, `$LED/Pin=${Math.round(gpio)}`),
   /** Ball effect: rotation direction. */
   setLedDirection: (base: string, dir: 'cw' | 'ccw') => command(base, `$Sand/Led=direction=${dir}`),
   /** Ball effect: start alignment in degrees (0..359). */

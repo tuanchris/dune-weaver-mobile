@@ -100,6 +100,7 @@ async function pollOnce(base: string, gen: number, set: (p: Partial<StatusStore>
     if (status.mac || status.hostname) {
       useBoards.getState().noteIdentity(base, status.mac, status.hostname)
     }
+    if (status.fw) useBoards.getState().setFw(base, status.fw)
     noteUptime(base, status.uptime)
     if (!isBusy(status)) void learnTable(base, status.cartesian)
   } catch (e) {

@@ -11,6 +11,8 @@ import { userMessage } from '../../lib/errors'
 import { SITE, refreshAccount, signIn, signOut, useHubAccount } from '../../lib/hubAuth'
 import { Button, Card, CardTitle, Toggle } from '../../components/ui'
 import { SettingsPage } from './SettingsPage'
+import { NotifyToggle } from '../../components/NotifyToggle'
+import { useAskHubNotify } from '../../lib/notify'
 import { spacing, font } from '../../theme'
 
 /** The duneweaver.com account behind Pattern Hub downloads (lib/hubAuth.ts).
@@ -25,6 +27,8 @@ export function AccountSettings(): React.JSX.Element {
   const hubVisible = useHubVisible()
   const rect = useIsRect()
   const showHub = hubVisible && !rect
+  // Signed in here as a plan owner: offer new-pattern notifications (once; the hub tab asks too).
+  useAskHubNotify(showHub && state === 'member')
   // Re-read on every visit: a plan bought on the site since, or a launch that
   // was offline (still 'unknown'), shows here without restarting the app.
   useFocusEffect(
@@ -103,6 +107,9 @@ export function AccountSettings(): React.JSX.Element {
               </Text>
             </View>
             <Toggle value={hubAuto} onValueChange={switchAuto} disabled={switching} />
+          </View>
+          <View style={{ marginTop: spacing.md }}>
+            <NotifyToggle kind="hub" title="Notify me about new patterns" detail="When patterns are added to the hub. This phone checks now and then, when the system lets it (often overnight)." />
           </View>
         </Card>
       ) : null}

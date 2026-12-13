@@ -166,7 +166,7 @@ export async function refreshAccount(): Promise<void> {
 
 /** The saved answer, loaded once. Only over the launch default: anything that
  * set the account first (a /me, a sign-out) is newer. */
-function restore(): Promise<void> {
+export function restore(): Promise<void> {
   restored ??= AsyncStorage.getItem(ACCOUNT_KEY)
     .then((raw) => {
       const saved = JSON.parse(raw ?? 'null') as HubAccount | null

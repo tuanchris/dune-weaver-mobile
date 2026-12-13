@@ -37,6 +37,8 @@ interface TableValues {
   playback: string
   stillSands: string
   homing: string
+  /** Reported on firmware with $Sand/HomeOnBoot; undefined on older builds. */
+  homeOnBoot?: boolean
   /** "60 LEDs · GRB"; undefined when the table has no LED strip configured. */
   ledStrip?: string
 }
@@ -54,9 +56,10 @@ function summarize(base: string, s: Record<string, string>): TableValues {
       : slots.length > 1 ? `${slots.length} periods`
       : 'On',
     homing: (s['Sand/HomingMode'] ?? 'sensor').toLowerCase() === 'crash' ? 'Crash' : 'Sensor',
+    homeOnBoot: s['Sand/HomeOnBoot'] != null ? on(s['Sand/HomeOnBoot']) : undefined,
     ledStrip: s['LED/Count'] == null
       ? undefined
-      : [`${s['LED/Count']} LEDs`, s['LED/Order']?.toUpperCase()].filter(Boolean).join(' · '),
+      : [`${s['LED/Count']} LEDs`, s['LED/Order']?.toUpperCase(), s['LED/PinActive'] && `GPIO ${s['LED/PinActive']}`].filter(Boolean).join(' · '),
   }
 }
 
@@ -329,8 +332,13 @@ export function SettingsScreen(): React.JSX.Element {
             <Section>
               <NavRow icon="play-circle-outline" label="Playback" value={tv?.playback} onPress={() => go('Playback')} />
               <NavRow icon="bedtime" label="Still Sands" value={tv?.stillSands} onPress={() => go('StillSands')} />
-              {/* Homing mode, offset and orientation are round-table settings; a rectangular table always homes on its switches. */}
-              {rect ? null : <NavRow icon="my-location" label="Homing" value={tv?.homing} onPress={() => go('Homing')} />}
+              {/* Round tables get homing mode/offset + boot + sensor config; rectangular tables get boot + sensor config. */}
+              <NavRow
+                icon="my-location"
+                label="Homing"
+                value={rect ? (tv?.homeOnBoot != null ? (tv.homeOnBoot ? 'Home on start' : 'Manual') : undefined) : tv?.homing}
+                onPress={() => go('Homing')}
+              />
               {/* A round table's size, for Create (lib/tableSize.ts); a rectangle reports its travel. */}
               {rect ? null : <NavRow icon="straighten" label="Table size" value={roundSize(active).label} onPress={() => go('TableSize')} />}
               {/* Only tables with an LED strip (firmware with $LED/Count) report one. */}

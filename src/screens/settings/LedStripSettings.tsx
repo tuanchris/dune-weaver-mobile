@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { StyleSheet, Text, TextInput, View } from 'react-native'
+import { Alert, StyleSheet, Text, TextInput, View } from 'react-native'
 import { board } from '../../api/board'
 import { useTheme } from '../../stores/useTheme'
 import { toast } from '../../stores/useToast'
 import { userMessage } from '../../lib/errors'
-import { Card, Select } from '../../components/ui'
+import { stopAndSettle, stopFirstWarning } from '../../lib/stopFirst'
+import { useBoardAction } from '../../lib/useBoardAction'
+import { useStatus } from '../../stores/useStatus'
+import { Button, Card, Select } from '../../components/ui'
 import { SettingsPage, useActiveBase } from './SettingsPage'
 import { radius, spacing, font } from '../../theme'
 
@@ -18,8 +21,12 @@ const ORDER_NOTE: Record<string, string> = {
 }
 const orderLabel = (o: string) => ORDER_NOTE[o] ?? (o.length === 4 ? `${o} · RGBW strip` : o)
 
-/** The physical strip, set once per table: how many LEDs, and the order its
- * chips expect red, green and blue (+ white) on the wire. Moved here from the
+/** The data pin $LED/Pin offers (firmware ≥ v0.3.3): -1 = config.yaml's data_pin,
+ * `active` = the GPIO driving the strip since boot, `choices` = what the board accepts. */
+interface PinInfo { pin: number; config: number; active: number; choices: number[] }
+
+/** The physical strip, set once per table: how many LEDs, which GPIO its data
+ * wire is on, and the order its chips expect red, green and blue (+ white) on the wire. Moved here from the
  * LEDs tab, which is about what the strip shows, not what it is. */
 export function LedStripSettings(): React.JSX.Element {
   const base = useActiveBase()
@@ -38,6 +45,9 @@ function StripCard({ base }: { base: string }): React.JSX.Element {
   const savedCountRef = useRef(0)
   // $LED/Order is newer than $LED/Count: firmware without it gets no picker.
   const [order, setOrder] = useState<string | null>(null)
+  // $LED/Pin is newer still (v0.3.3).
+  const [pin, setPin] = useState<PinInfo | null>(null)
+  const { act } = useBoardAction()
 
   const load = useCallback(async () => {
     try {
@@ -47,6 +57,12 @@ function StripCard({ base }: { base: string }): React.JSX.Element {
         setCount(s['LED/Count'])
       }
       setOrder(s['LED/Order'] ? s['LED/Order'].toUpperCase() : null)
+      setPin(s['LED/Pin'] != null && s['LED/Pins'] != null ? {
+        pin: Number(s['LED/Pin']),
+        config: Number(s['LED/PinConfig']),
+        active: Number(s['LED/PinActive']),
+        choices: s['LED/Pins'].split(',').filter(Boolean).map(Number),
+      } : null)
     } catch {
       // keep whatever we had
     }
@@ -54,6 +70,14 @@ function StripCard({ base }: { base: string }): React.JSX.Element {
   useEffect(() => {
     load()
   }, [load])
+  // Re-read after the table restarts (uptime going backwards), so a pin change
+  // stops showing as pending once it applies.
+  const uptime = useStatus((s) => s.status?.uptime)
+  const lastUptime = useRef(uptime)
+  useEffect(() => {
+    if (uptime != null && lastUptime.current != null && uptime < lastUptime.current) load()
+    lastUptime.current = uptime
+  }, [uptime, load])
 
   // Settings, not live keys: the board refuses them while drawing, so on any
   // failure reload to show what it really has.
@@ -76,6 +100,34 @@ function StripCard({ base }: { base: string }): React.JSX.Element {
     })
   }
 
+  const changePin = (value: string) => {
+    if (!pin) return
+    const next = Number(value)
+    setPin({ ...pin, pin: next })
+    board.setLedPin(base, next).catch((e) => {
+      toast.error(userMessage(e, 'change the data pin'))
+      load()
+    })
+  }
+  const restart = () =>
+    Alert.alert('Restart table?', `${stopFirstWarning(useStatus.getState().status)}The strip moves to its new pin as the table starts. It takes about 30 seconds to rejoin Wi-Fi.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Restart',
+        style: 'destructive',
+        onPress: () => act(async () => { await stopAndSettle(base); await board.reboot(base) }, 'Restarting…', 'restart the table'),
+      },
+    ])
+
+  // The config's pin is "Default" (-1), whether it was picked as -1 or by number.
+  const pinValue = pin ? (pin.pin < 0 || pin.pin === pin.config ? '-1' : String(pin.pin)) : '-1'
+  const pinOptions = pin ? [
+    { value: '-1', label: `GPIO ${pin.config} · default` },
+    ...pin.choices.filter((g) => g !== pin.config).map((g) => ({ value: String(g), label: `GPIO ${g}` })),
+  ] : []
+  const pinWanted = pin ? (pinValue === '-1' ? pin.config : pin.pin) : 0
+  const pinPending = pin != null && pinWanted !== pin.active
+
   const options = (order && !ORDERS.includes(order) ? [...ORDERS, order] : ORDERS).map((o) => ({ value: o, label: orderLabel(o) }))
 
   return (
@@ -91,6 +143,24 @@ function StripCard({ base }: { base: string }): React.JSX.Element {
         style={[styles.numInput, { color: colors.foreground, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
       />
       <Text style={[styles.hint, { color: colors.mutedForeground }]}>How many LEDs your strip has (1–400).</Text>
+
+      {pin ? (
+        <>
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <Text style={[styles.label, { color: colors.foreground }]}>Data pin</Text>
+          <Select value={pinValue} options={pinOptions} onChange={changePin} />
+          <Text style={[styles.hint, { color: colors.mutedForeground }]}>
+            {pinPending
+              ? `The strip is on GPIO ${pin.active} until the table restarts.`
+              : 'The pin the strip’s data wire is on. Leave it on the default unless you wired the strip to another pin. The list shows only pins that are free on this board.'}
+          </Text>
+          {pinPending ? (
+            <View style={styles.restart}>
+              <Button title="Restart table" variant="secondary" onPress={restart} />
+            </View>
+          ) : null}
+        </>
+      ) : null}
 
       {order ? (
         <>
@@ -109,6 +179,7 @@ function StripCard({ base }: { base: string }): React.JSX.Element {
 const styles = StyleSheet.create({
   label: { fontSize: font.size.sm, fontWeight: font.weight.medium, marginBottom: spacing.sm },
   hint: { fontSize: font.size.sm, marginTop: spacing.sm },
+  restart: { marginTop: spacing.md, alignSelf: 'flex-start' },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: spacing.lg },
   numInput: { borderRadius: radius.md, borderWidth: 1, paddingHorizontal: spacing.md, minHeight: 40, width: 90, textAlign: 'center', fontSize: font.size.md },
 })

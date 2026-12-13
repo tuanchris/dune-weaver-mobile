@@ -46,6 +46,11 @@ interface Persisted {
   hubVersions?: Record<string, HubFile[]>
   hubLaunched?: boolean
   createHintSeen?: boolean
+  notifyHub?: boolean
+  notifyFw?: boolean
+  hubNotified?: string[]
+  fwNotified?: string
+  hubNotifyAsked?: boolean
 }
 
 interface PrefsStore {
@@ -120,12 +125,28 @@ interface PrefsStore {
    * "+" was tapped or the callout closed. True until prefs load, so it never flashes. */
   createHintSeen: boolean
   markCreateHintSeen: () => void
+  /** Notifications (lib/notify.ts, off by default): new Pattern Hub patterns, new firmware. */
+  notifyHub: boolean
+  notifyFw: boolean
+  setNotify: (kind: 'hub' | 'fw', on: boolean) => void
+  /** Hub pattern ids already in a notification (or out when it was switched on).
+   * Apart from hubShown and hubSeen: a notification neither clears the red mark
+   * nor stops an auto-download. */
+  hubNotified: string[]
+  setHubNotified: (ids: string[]) => void
+  /** The firmware release last notified (or out when it was switched on). */
+  fwNotified: string | null
+  setFwNotified: (version: string) => void
+  /** A plan owner was asked once whether to get new-pattern notifications (lib/notify.ts
+   * useAskHubNotify). True until prefs load, so it never asks before they have. */
+  hubNotifyAsked: boolean
+  setHubNotifyAsked: () => void
   hydrate: () => Promise<void>
 }
 
 export const usePrefs = create<PrefsStore>((set, get) => {
   const save = () => {
-    const { clearMode, playlistPrefs, favorites, favSynced, previewNagDismissedCount, showPrereleaseFirmware, hubAuto, hubSeen, hubShown, hubTags, hubPreviews, hubVersions, hubLaunched, createHintSeen } = get()
+    const { clearMode, playlistPrefs, favorites, favSynced, previewNagDismissedCount, showPrereleaseFirmware, hubAuto, hubSeen, hubShown, hubTags, hubPreviews, hubVersions, hubLaunched, createHintSeen, notifyHub, notifyFw, hubNotified, fwNotified, hubNotifyAsked } = get()
     AsyncStorage.setItem(
       KEY,
       JSON.stringify({
@@ -143,6 +164,11 @@ export const usePrefs = create<PrefsStore>((set, get) => {
         hubVersions,
         hubLaunched,
         createHintSeen,
+        notifyHub,
+        notifyFw,
+        hubNotified,
+        fwNotified: fwNotified ?? undefined,
+        hubNotifyAsked,
       } satisfies Persisted),
     ).catch(() => {})
   }
@@ -161,6 +187,28 @@ export const usePrefs = create<PrefsStore>((set, get) => {
     hubVersions: {},
     hubLaunched: false,
     createHintSeen: true,
+    notifyHub: false,
+    notifyFw: false,
+    hubNotified: [],
+    fwNotified: null,
+    hubNotifyAsked: true,
+    setHubNotifyAsked: () => {
+      if (get().hubNotifyAsked) return
+      set({ hubNotifyAsked: true })
+      save()
+    },
+    setNotify: (kind, on) => {
+      set(kind === 'hub' ? { notifyHub: on } : { notifyFw: on })
+      save()
+    },
+    setHubNotified: (hubNotified) => {
+      set({ hubNotified })
+      save()
+    },
+    setFwNotified: (fwNotified) => {
+      set({ fwNotified })
+      save()
+    },
     markCreateHintSeen: () => {
       if (get().createHintSeen) return
       set({ createHintSeen: true })
@@ -235,8 +283,13 @@ export const usePrefs = create<PrefsStore>((set, get) => {
             hubVersions: data.hubVersions ?? {},
             hubLaunched: data.hubLaunched ?? false,
             createHintSeen: data.createHintSeen ?? false,
+            notifyHub: data.notifyHub ?? false,
+            notifyFw: data.notifyFw ?? false,
+            hubNotified: data.hubNotified ?? [],
+            fwNotified: data.fwNotified ?? null,
+            hubNotifyAsked: data.hubNotifyAsked ?? false,
           })
-        } else set({ createHintSeen: false })
+        } else set({ createHintSeen: false, hubNotifyAsked: false })
       } catch {
         // keep defaults
       }

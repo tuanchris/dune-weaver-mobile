@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { StatusBar } from 'expo-status-bar'
-import { AppState, View } from 'react-native'
+import { AppState, Platform, View } from 'react-native'
 import { NavigationContainer, DefaultTheme, DarkTheme, type Theme } from '@react-navigation/native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useFonts } from 'expo-font'
@@ -28,9 +28,32 @@ import { useFavoritesPlaylistSync } from './src/lib/favoritesPlaylist'
 import { useCatalogRefreshOnIdle } from './src/lib/catalogRefresh'
 import { useHubAutoSync, useNewHubPatterns, useSettlePendingTableSync } from './src/lib/patternHub'
 import { useHubAuthLinks } from './src/lib/hubAuth'
-import { initAppLog } from './src/stores/useAppLog'
+import { initAppLog, log } from './src/stores/useAppLog'
+import { syncNotifyTask, useNotificationTaps } from './src/lib/notify'
+import { navigationRef } from './src/navigation'
 
-export default function App() {
+/**
+ * The system may launch the app in the background just to run a task
+ * (lib/notify.ts's check, a finished background upload). Nothing of the app
+ * starts until it's first in the foreground: no launch burst at the table, no
+ * account read, no hub download while nobody is looking.
+ */
+export default function Root(): React.JSX.Element | null {
+  // Web (desktop): 'background' only means a hidden window, which still starts.
+  const [awake, setAwake] = useState(Platform.OS === 'web' || AppState.currentState !== 'background')
+  useEffect(() => {
+    if (awake) return
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') setAwake(true)
+    })
+    // The startup state can be corrected before this subscribes (no change event then).
+    if (AppState.currentState !== 'background') setAwake(true)
+    return () => sub.remove()
+  }, [awake])
+  return awake ? <App /> : null
+}
+
+function App() {
   // Display + telemetry faces (body text stays the system font). Gate render on
   // this alongside hydration — Android silently drops unknown fontFamily names.
   const [fontsLoaded] = useFonts({
@@ -77,13 +100,17 @@ export default function App() {
   const updateCount = Number(appUpdateAvailable(appLatest)) + Number(fwUpdateAvailable(fwLatest, tableFw))
   // Count badge on Browse: Pattern Hub patterns new to this phone.
   const newPatterns = useNewHubPatterns().length
+  // A tap on a notification (lib/notify.ts) opens what it's about.
+  const [navReady, setNavReady] = useState(false)
+  useNotificationTaps(navReady)
 
   // Hydrate persisted state on launch.
   useEffect(() => {
     void initAppLog() // diagnostics ring buffer + uncaught-error hook
     hydrateBoards()
     hydrateLibrary()
-    hydratePrefs()
+    // The notification check's background task follows the saved switches.
+    hydratePrefs().then(() => syncNotifyTask().catch((e: unknown) => log.warn('notify', `Task sync failed: ${(e as Error)?.message ?? e}`)))
     hydrateBranding()
     hydratePreviews()
     useUpdates.getState().check() // best-effort; silently stays unknown offline
@@ -138,7 +165,7 @@ export default function App() {
       {boards.length === 0 ? (
         <Onboarding />
       ) : (
-        <NavigationContainer theme={navTheme}>
+        <NavigationContainer ref={navigationRef} theme={navTheme} onReady={() => setNavReady(true)}>
           <AppTabs updateCount={updateCount} newPatterns={newPatterns} />
           {/* Unfolded iPhone Duo (and other roomy windows): the table's half, over the tabs' content. */}
           <NowPlayingPane />

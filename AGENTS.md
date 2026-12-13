@@ -28,7 +28,8 @@ The official `dune-weaver` repo (sibling `../dune-weaver`) has a Python/FastAPI 
 - Actions (plain text "ok"): `/sand_home`, `/sand_stop`, `/sand_pause`, `/sand_resume`, `/sand_feed?d=`.
 - Commands: `GET /command?plain=$...` — `$SD/Run=`, `$Sand/Run=<file> clear=<mode>` (pre-exec clear),
   `$Playlist/Run|Stop|Skip`, `$Playlist/Mode|Shuffle|PauseTime|PauseFromStart|ClearPattern|AutoHome=`,
-  `$THR/Feed=`, `$LED/Effect|Palette|Color|Color2|Brightness|Speed|Intensity|Count|Order|RunEffect|IdleEffect|IdleTimeout=`,
+  `$THR/Feed=`, `$LED/Effect|Palette|Color|Color2|Brightness|Speed|Intensity|Count|Order|Pin|RunEffect|IdleEffect|IdleTimeout=`,
+  `$Sand/HomeOnBoot=ON|OFF` (fw ≥ v0.3.3), runtime config writes `$/axes/<x|y>/…=` then `$CD=<file>` (homing),
   `$Sands/Enabled|Slots=` (quiet hours), `$Hostname=` (rename, fw ≥ v0.1.18 — see the rename
   bullet), `$X` (unlock from Alarm; the app's Unlock first sends the Ctrl-X reset via
   `GET /restart_reload`, because a soft/hard-limit alarm is FluidNC's Critical state, which `$X`
@@ -155,6 +156,39 @@ The official `dune-weaver` repo (sibling `../dune-weaver`) has a Python/FastAPI 
   saved board at `http://192.168.0.1` (the firmware's default $AP/IP) so the app works the moment
   the phone joins the hotspot. UI is `src/components/WifiCard.tsx` in Settings; it also works when
   the phone is joined to the table's own hotspot (fallback/standalone), not just over the LAN.
+- **Notifications** (`src/lib/notify.ts`; phone only — no server, no push token,
+  `expo-notifications` with `enableRemoteNotifications: false`, so no push entitlement): two
+  opt-in switches, off by default — "Notify me about new patterns" (Settings › duneweaver.com's
+  Pattern Hub card, plan owners where the hub shows) and "Notify me about updates" (Settings ›
+  Firmware). A plan owner is also ASKED once (`useAskHubNotify`, `usePrefs.hubNotifyAsked`)
+  the first time they see the hub tab or Settings › duneweaver.com signed in (just after signing
+  in, or the first visit after the update): our own alert first ("Get notified about new
+  patterns?" · Not now / Notify me), since the system's prompt can be shown only once; Notify me
+  = switching it on. Skipped when the system has already refused (`canAskAgain` false).
+  Switching one on asks for permission, registers ONE `expo-background-task` task
+  (BGTaskScheduler / WorkManager, every ≥ 4 h as a hint; the system picks, on iOS often
+  overnight, never after a swipe-away; NOT on the iOS simulator — `setNotify` answers
+  `restricted` there) and counts what's out now as announced. The task reads only PUBLIC
+  endpoints (the hub catalog, GitHub's latest firmware) and NEVER the table. New patterns follow
+  the red mark's rule (`newHubPatterns`, shared with `useNewHubPatterns`) minus
+  `usePrefs.hubNotified` (its own marker: notifying neither clears the red mark nor stops an
+  auto-download); firmware is the Settings badge's check, once per release
+  (`usePrefs.fwNotified`), against every saved table's `Board.fw` (saved from status by the
+  poller, since the task has no live status). A tap opens the hub tab or Settings › Firmware
+  (`navigationRef`, `useNotificationTaps`). **App.tsx's default export waits for the
+  foreground** (`Root`): a background launch (this task, a finished background upload) mounts
+  nothing, so no launch burst at the table, no account read; the task hydrates the stores it
+  needs itself (and `initAppLog`, once per process, so its log lines don't overwrite the saved
+  tail). Each run logs ONE line in Diagnostics, `notify: Background check: patterns …, firmware …`
+  (`off` / `nothing new` / `notified` / `failed (…)`): the only sign the system ran it. In
+  `__DEV__` each switch has a Test button that runs its check now, ignoring what was announced.
+  Android, the real task cold: background the app, `adb shell am kill com.duneweaver`, then
+  `adb shell cmd jobscheduler run -f com.duneweaver <id>` (the id from `adb shell dumpsys
+  jobscheduler | grep -A3 com.duneweaver`). On an iPhone, Xcode's `e -l objc -- (void)[[BGTaskScheduler sharedScheduler]
+  _simulateLaunchForTaskWithIdentifier:@"com.expo.modules.backgroundtask.processing"]` (paused in
+  the debugger, app backgrounded) runs the real task. Desktop: `notify.web.ts`, switches hidden.
+  Ruled out (the app can't see the table while suspended, and the table has no cloud): pattern
+  finished, alarm, table offline.
 
 ### Key data conventions (easy to get wrong)
 - **theta is RADIANS**, continuous/unwound (same as `.thr` files), NOT degrees. `rho` may be signed.
@@ -718,7 +752,12 @@ thumbnails from the card's **preview bundle** instead — see the previewSync bu
   the WebView may read: `allowingReadAccessToURL` / `allowFileAccessFromFileURLs`; XHR, not
   fetch) and the pattern text is injected as `window.SAND`. The table is the baked one nearest
   `roundSize(board)` (`sandTable`: ≥ 550 mm DWP, ≥ 320 mm DWG, else DWMP). Any page error or a
-  killed web process falls back to Fast (logged to diagnostics as `sand-preview`). **Float filtering**: the engine samples its R32F heightfield
+  killed web process falls back to Fast (logged to diagnostics as `sand-preview`). **The player's
+  caption keeps one height**: Browse's sheet is `fit` (content height), and at 4–8× playback outruns
+  the engine, so `phase` flips simulating ↔ ready frame by frame; a one-line note swapping with a
+  two-line one bounced the sheet (2026-12-13). The slot is laid out as the longest note, the note drawn
+  over it, and "Simulating the sand…" shows only while the sand catches up paused (not playing or
+  dragging). **Float filtering**: the engine samples its R32F heightfield
   LINEAR, which needs `OES_texture_float_linear`; a phone GPU without it (a customer's iPhone 13
   Pro on iOS 27.2.1, 2026-11-18; many Android GPUs) drew FLAT sand with no error: the ball moved,
   but no clear and no grooves. `lib/floatLinearShim.mjs`, injected by SandView BEFORE the page (not
@@ -1063,10 +1102,19 @@ thumbnails from the card's **preview bundle** instead — see the previewSync bu
   / remove, which asks first — Cancel / destructive Remove; add-by-IP folded behind a button), then
   rows grouped by WHERE the setting lives, each showing its current value: the active table's
   name heads Playback (auto-play on boot, clear patterns, auto-home), Still Sands (+ the table
-  clock), Homing, Table size (round tables: Create's sizing, `TableSizeSettings`; stored on
+  clock), Homing (mode, sensor offset; Home on start = `$Sand/HomeOnBoot`, shown when
+  `/sand_settings` lists it; sensored homing = each axis's `homing/mpos_mm`, `motor0/pulloff_mm`,
+  `homing/positive_direction`, written as `$/axes/…` and saved with `$CD` to `$Config/Filename`,
+  idle only. `$CD` rewrites the whole file from the live config: same values, comments gone),
+  Table size (round tables: Create's sizing, `TableSizeSettings`; stored on
   the phone, so not gated: From the table / DW Pro / DW Gold / DW Mini Pro / Custom), LED strip (only when the table reports `LED/Count`: `$LED/Count` + the
   `$LED/Order` color-order picker, shown only on firmware that lists `LED/Order` — 6 RGB + 6
-  W-last RGBW orders, plus whatever the table has if it's another of the firmware's 30; both
+  W-last RGBW orders, plus whatever the table has if it's another of the firmware's 30; the
+  Data pin picker (`$LED/Pin`, fw ≥ v0.3.3: shown when `/sand_settings` has `LED/Pin` +
+  `LED/Pins`; the choices are `LED/Pins`, the GPIOs the board has free, with `LED/PinConfig`
+  = config.yaml's `data_pin` as "default" (-1); read at boot, so while `LED/PinActive` differs
+  from the pick the card says so and offers Restart table, through `stopFirst`, and re-reads
+  when uptime goes backwards; the demo table's restart applies it too); all three
   idle/paused settings, numeric fields save on `onBlur` because react-native-web never fires
   `onEndEditing`), Wi-Fi, Password, Firmware; "On this phone" heads duneweaver.com (the Pattern Hub
   account), Patterns (previews + imported catalog), Branding, Diagnostics, About. Row values come from status, local stores and ONE

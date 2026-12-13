@@ -1,0 +1,5 @@
+• Move the LED strip to another pin: Settings › LED strip › Data pin (table firmware v0.3.3)
+• Home on start: Settings › Homing can stop the table homing at power-on (firmware v0.3.3)
+• Sensored homing: see and change each axis’s home position, pull-off and direction
+• Notifications for new Pattern Hub patterns and firmware updates, off until you turn them on
+• The sand preview no longer jumps while it plays fast

@@ -34,6 +34,7 @@ import { supportsBatchUpload } from '../lib/tableBatch'
 import { STARTER_LICENSE, backgroundLine, fetchHubCatalog, forTable, staleHubFiles, stageLabel, syncHub, useHubSync, type HubPattern, type HubProgress } from '../lib/patternHub'
 import { HUB_TABLES, hubTable, hubTableLabel, type HubTable } from '../lib/tableSize'
 import { NotMemberError, SignedOutError, refreshAccount, signIn, signOut, useHubAccount } from '../lib/hubAuth'
+import { useAskHubNotify } from '../lib/notify'
 import { radius, spacing, font } from '../theme'
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -85,6 +86,8 @@ export function HubPane({ active }: { active: boolean }) {
   const tablePatterns = useLibrary((s) => s.tablePatterns)
   const tableBase = useLibrary((s) => s.tableBase)
   const account = useHubAccount((s) => s.state)
+  // First sight of the hub as a plan owner: offer new-pattern notifications (once).
+  useAskHubNotify(active && account === 'member')
   const email = useHubAccount((s) => s.email)
   const [signingIn, setSigningIn] = useState(false)
   const [checking, setChecking] = useState(false)
