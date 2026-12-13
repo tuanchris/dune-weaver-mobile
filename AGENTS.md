@@ -1315,7 +1315,12 @@ thumbnails from the card's **preview bundle** instead — see the previewSync bu
   `extraProguardRules` there (EAS prebuilds `android/`, so never only in `android/app/proguard-rules.pro`):
   `com.github.druk.**` (react-native-zeroconf's bundled mDNSResponder, whose `JNISupport.c` finds its
   classes, fields and callbacks BY NAME) and `@JavascriptInterface` methods (react-native-webview's
-  bridge, which the sand page calls by name). Libraries with their own consumer rules (React Native,
+  bridge, which the sand page calls by name), and every Room database's no-arg constructor
+  (`-keep class * extends androidx.room.RoomDatabase { <init>(); }`: WorkManager, which
+  `expo-background-task` brings in, builds its `WorkDatabase_Impl` by reflection at app start, and
+  Room 2.6.1's own rule keeps the class with no members, which R8's full mode reads as "not the
+  constructor". 1.5.0 shipped without it and crashed on every Android launch, in
+  `androidx.startup.InitializationProvider`, before any JS ran). Libraries with their own consumer rules (React Native,
   Expo modules, screens, svg) need nothing here. After adding a native module, check a release build
   on a phone: mDNS discovery, the sand preview, uploads, sign-in. Resource shrinking stays off (Expo's
   assets are looked up by name). Play's other 1.4.0 note, "deprecated APIs or parameters for

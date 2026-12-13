@@ -21,6 +21,12 @@ export interface AppReleaseNote {
 
 export const APP_CHANGELOG: AppReleaseNote[] = [
   {
+    version: '1.5.1',
+    notes: [
+      '• Android: 1.5.0 closed as soon as it opened. It opens again, with everything 1.5.0 added',
+    ].join('\n'),
+  },
+  {
     version: '1.5.0',
     notes: [
       '• Move the LED strip to another pin: Settings › LED strip › Data pin lists the pins that are free on your table’s board, and a restart moves the strip (needs table firmware v0.3.3)',

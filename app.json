@@ -3,7 +3,7 @@
     "name": "Dune Weaver",
     "slug": "dune-weaver-mobile",
     "scheme": "duneweaver",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "orientation": "portrait",
     "icon": "./assets/dw-logo.png",
     "userInterfaceStyle": "automatic",
@@ -61,7 +61,7 @@
           "android": {
             "usesCleartextTraffic": true,
             "enableMinifyInReleaseBuilds": true,
-            "extraProguardRules": "-keep class com.github.druk.** { *; }\n-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }"
+            "extraProguardRules": "-keep class com.github.druk.** { *; }\n-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }\n-keep class * extends androidx.room.RoomDatabase { <init>(); }"
           }
         }
       ],
