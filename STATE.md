@@ -2,6 +2,28 @@
 
 Point-in-time notes. Durable rules live in AGENTS.md / CLAUDE.md.
 
+## 2026-12-13: 1.5.1 — Android opens again (Play only)
+
+- **Customer report** (Android crash dialog, same day as 1.5.0): reproduced on the Pixel 8
+  (Android 17) by installing a 1.5.0 release apk over 1.4.0: every cold start died in
+  `androidx.startup.InitializationProvider` → `WorkManagerInitializer` with
+  `NoSuchMethodException: androidx.work.impl.WorkDatabase_Impl.<init>`, before any JS. WorkManager
+  came with `expo-background-task` (new in 1.5.0); Room 2.6.1's consumer rule keeps
+  `RoomDatabase` subclasses without members, and R8 full mode then drops the no-arg constructor
+  Room calls by reflection. `dexdump` of the Play AABs: 1.5.0 has no `WorkDatabase_Impl.<init>`,
+  1.5.1 has it. Fix: `-keep class * extends androidx.room.RoomDatabase { <init>(); }` in
+  `extraProguardRules`. `BackgroundTaskWork(Context, WorkerParameters)` survives R8 too (dexdump);
+  the background task itself was not run on the release build (needs a notify switch on).
+- **Play**: 1.5.0 (versionCode 36) HALTED in production through the androidpublisher API, so
+  1.4.9 served while 1.5.1 waited; 1.5.1 = versionCode 37 to production with `changelogs/37.txt`,
+  in review. Built from the `_release-1.5.0/` worktree. **No iOS or desktop release** (the
+  owner's rule for a one-platform fix; WorkManager is Android-only), so the iOS
+  `release_notes.txt` still holds 1.5.0's copy.
+- **Why nothing caught it**: R8 runs only in a release Gradle build, and none of the checks
+  (tsc, `expo export`, the `check-*` scripts) builds or runs one; 1.5.0's release skipped the
+  AGENTS.md step "after adding a native module, check a release build on a phone" (no phone
+  attached), and it was the first release with WorkManager.
+
 ## 2026-12-13: 1.5.0 + firmware v0.3.3 — LED data pin, home on start, notifications
 
 - **Firmware v0.3.3** = v0.3.2 + `$LED/Pin` (NVS override of `leds: data_pin`, read at boot;
