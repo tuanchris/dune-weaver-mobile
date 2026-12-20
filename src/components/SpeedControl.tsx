@@ -4,12 +4,12 @@ import { useTheme } from '../stores/useTheme'
 import { Slider } from './ui'
 import { radius, spacing, font } from '../theme'
 
-/** The speed range the control offers. The firmware takes 0..100000, but the
- * slider has always declared 50..500 as the supported band, so typed values
+/** The speed range the control offers. The firmware takes 0..100000; the
+ * slider offers 50..1000 (it was 50..500 until 2026-12), and typed values
  * clamp to the same one — typing is here for PRECISION (the slider steps by 50,
  * so 275 was unreachable), not to quietly widen the range. */
 const MIN = 50
-const MAX = 500
+const MAX = 1000
 // Rectangular tables have no base feed (each G-code file sets its own), so
 // their speed is the firmware's override percent (/sand_feed?pct=, 10..200).
 const PCT = { min: 10, max: 200, step: 10 }

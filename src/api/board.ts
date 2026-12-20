@@ -703,7 +703,7 @@ const realBoard = {
    * Set the absolute base feed rate (motor mm/min) live — works mid-pattern.
    * Idle persists to $THR/Feed; running is in-memory for the current pattern.
    */
-  setFeedLive: (base: string, mmPerMin: number) => hit(base, `/sand_feed?mm=${clampInt(mmPerMin, 10, 500)}`),
+  setFeedLive: (base: string, mmPerMin: number) => hit(base, `/sand_feed?mm=${clampInt(mmPerMin, 10, 1000)}`),
   /** Speed as a percent override — the only speed a rectangular table has
    * (its G-code carries its own feeds; `mm=` answers 400 there). */
   setFeedPct: (base: string, pct: number) => hit(base, `/sand_feed?pct=${clampInt(pct, 10, 200)}`),

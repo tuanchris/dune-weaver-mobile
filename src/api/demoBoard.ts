@@ -271,9 +271,9 @@ export const demoBoard = {
   runPattern: async (_base: string, file: string, _clear?: ClearMode) => { S.playlist.active = false; startRun(file) },
   setFeed: async (_base: string, mmPerMin: number) => { S.feed = Math.round(mmPerMin) },
   feedAdjust: async (_base: string, dir: 'up' | 'down' | 'reset') => {
-    S.feed = dir === 'reset' ? 200 : Math.max(10, Math.min(500, S.feed + (dir === 'up' ? 20 : -20)))
+    S.feed = dir === 'reset' ? 200 : Math.max(10, Math.min(1000, S.feed + (dir === 'up' ? 20 : -20)))
   },
-  setFeedLive: async (_base: string, mmPerMin: number) => { S.feed = Math.max(10, Math.min(500, Math.round(mmPerMin))) },
+  setFeedLive: async (_base: string, mmPerMin: number) => { S.feed = Math.max(10, Math.min(1000, Math.round(mmPerMin))) },
   moveToCenter: ok,
   moveToPerimeter: ok,
   rotateTo: ok,
