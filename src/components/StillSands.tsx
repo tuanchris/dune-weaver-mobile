@@ -19,14 +19,15 @@ import {
   type QuietSlot,
 } from '../lib/quietSlots'
 import { radius, spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 const isOn = (v?: string) => (v ?? '').toUpperCase() === 'ON' || v === '1'
 
 const PRESETS: { value: DayPreset; label: string }[] = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'weekdays', label: 'Weekdays' },
-  { value: 'weekends', label: 'Weekends' },
-  { value: 'custom', label: 'Custom' },
+  { value: 'daily', get label() { return tr('Daily') } },
+  { value: 'weekdays', get label() { return tr('Weekdays') } },
+  { value: 'weekends', get label() { return tr('Weekends') } },
+  { value: 'custom', get label() { return tr('Custom') } },
 ]
 
 /** Settings › Still Sands: the quiet-hours editor (mirroring dw) + the table clock it runs on. */
@@ -69,10 +70,10 @@ export function StillSands({ base }: { base: string }) {
     board
       .syncTime(base, { epoch: Math.floor(Date.now() / 1000), tz: devicePosixTz() })
       .then(() => {
-        toast.success('Clock synced')
+        toast.success(tr('Clock synced'))
         setTimeout(refresh, 400)
       })
-      .catch(() => toast.error('Could not sync clock'))
+      .catch(() => toast.error(tr('Could not sync clock')))
       .finally(() => setSyncing(false))
   }
 
@@ -100,7 +101,7 @@ export function StillSands({ base }: { base: string }) {
     setDirty(true)
   }
   const saveSlots = () => {
-    apply(() => board.setQuietSlots(base, serializeSlots(slots)).then(() => { setDirty(false); toast.success('Schedule saved') }))
+    apply(() => board.setQuietSlots(base, serializeSlots(slots)).then(() => { setDirty(false); toast.success(tr('Schedule saved')) }))
   }
 
   const synced = clock?.synced ?? true
@@ -112,7 +113,7 @@ export function StillSands({ base }: { base: string }) {
       <View style={styles.row}>
         <View style={{ flex: 1, paddingRight: spacing.md }}>
           <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>Still Sands</Text>
-          <Text style={[styles.desc, { color: colors.mutedForeground }]}>Pause the table at set times.</Text>
+          <Text style={[styles.desc, { color: colors.mutedForeground }]}>{tr('Pause the table at set times.')}</Text>
         </View>
         <Toggle value={enabled} onValueChange={(v) => { setEnabled(v); apply(() => board.setQuietEnabled(base, v)) }} />
       </View>
@@ -122,30 +123,30 @@ export function StillSands({ base }: { base: string }) {
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <View style={styles.row}>
             <View style={{ flex: 1, paddingRight: spacing.md }}>
-              <Text style={{ color: colors.foreground }}>Finish current pattern</Text>
-              <Text style={[styles.desc, { color: colors.mutedForeground }]}>Let the pattern complete before going still.</Text>
+              <Text style={{ color: colors.foreground }}>{tr('Finish current pattern')}</Text>
+              <Text style={[styles.desc, { color: colors.mutedForeground }]}>{tr('Let the pattern complete before going still.')}</Text>
             </View>
             <Toggle value={finish} onValueChange={(v) => { setFinish(v); apply(() => board.setQuietFinishPattern(base, v)) }} />
           </View>
           <View style={styles.row}>
-            <Text style={{ flex: 1, color: colors.foreground }}>Turn off LEDs</Text>
+            <Text style={{ flex: 1, color: colors.foreground }}>{tr('Turn off LEDs')}</Text>
             <Toggle value={ledOff} onValueChange={(v) => { setLedOff(v); apply(() => board.setQuietLedOff(base, v)) }} />
           </View>
           {/* The schedule runs on the table's clock, and nothing else reads it, so it lives here. */}
           <View style={styles.row}>
-            <Text style={{ flex: 1, color: colors.foreground }}>Table clock</Text>
+            <Text style={{ flex: 1, color: colors.foreground }}>{tr('Table clock')}</Text>
             <Text style={{ color: synced ? colors.mutedForeground : colors.destructive, fontFamily: font.family.mono, fontSize: font.size.md }}>
-              {!clock ? '—' : synced ? clockTime : 'Not set'}
+              {!clock ? '—' : synced ? clockTime : tr('Not set')}
             </Text>
             {syncing ? (
               <ActivityIndicator color={colors.primary} style={styles.syncSlot} />
             ) : (
-              <IconButton icon="sync" size={20} color={colors.primary} label="Sync the table clock to this device" onPress={syncNow} />
+              <IconButton icon="sync" size={20} color={colors.primary} label={tr('Sync the table clock to this device')} onPress={syncNow} />
             )}
           </View>
           {!synced ? (
             <Text style={[styles.desc, { color: colors.destructive }]}>
-              The table’s clock isn’t set, so Still Sands won’t run. Tap sync to set it from this device.
+              {tr('The table’s clock isn’t set, so Still Sands won’t run. Tap sync to set it from this device.')}
             </Text>
           ) : null}
 
@@ -153,14 +154,14 @@ export function StillSands({ base }: { base: string }) {
           {slots.map((slot, i) => (
             <View key={i} style={[styles.period, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}>
               <View style={styles.timeRow}>
-                <TimeField value={slot.start} label="From" onChange={(t) => updateSlot(i, { start: t })} />
+                <TimeField value={slot.start} label={tr('From')} onChange={(t) => updateSlot(i, { start: t })} />
                 <MaterialIcons name="arrow-forward" size={16} color={colors.mutedForeground} />
-                <TimeField value={slot.end} label="To" onChange={(t) => updateSlot(i, { end: t })} />
+                <TimeField value={slot.end} label={tr('To')} onChange={(t) => updateSlot(i, { end: t })} />
                 {/* Replaces the old "end before start spans midnight" footnote, in place. */}
                 <Text numberOfLines={1} style={[styles.desc, { flex: 1, color: colors.mutedForeground }]}>
-                  {slot.end < slot.start ? 'next day' : ''}
+                  {slot.end < slot.start ? tr('next day') : ''}
                 </Text>
-                <IconButton icon="delete-outline" size={20} color={colors.mutedForeground} label="Remove period" onPress={() => removeSlot(i)} />
+                <IconButton icon="delete-outline" size={20} color={colors.mutedForeground} label={tr('Remove period')} onPress={() => removeSlot(i)} />
               </View>
               <Segmented fill value={slot.days} options={PRESETS} onChange={(days) => updateSlot(i, { days })} />
               {slot.days === 'custom' ? (
@@ -188,8 +189,8 @@ export function StillSands({ base }: { base: string }) {
           ))}
 
           <View style={styles.actions}>
-            <Button title="Add period" icon="add" variant="ghost" onPress={addSlot} />
-            {dirty ? <Button title="Save schedule" icon="check" onPress={saveSlots} /> : null}
+            <Button title={tr('Add period')} icon="add" variant="ghost" onPress={addSlot} />
+            {dirty ? <Button title={tr('Save schedule')} icon="check" onPress={saveSlots} /> : null}
           </View>
         </>
       ) : null}

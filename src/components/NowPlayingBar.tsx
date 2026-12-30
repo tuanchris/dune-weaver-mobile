@@ -23,6 +23,7 @@ import { SpeedControl } from './SpeedControl'
 import { FullscreenPlayer } from './FullscreenPlayer'
 import { TablePill } from './TablePill'
 import { radius, spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 /** ms -> "M:SS", or "H:MM:SS" once it's an hour or more (a long between-patterns
  * pause can run to hours — "98:23" reads as nonsense). */
@@ -182,15 +183,15 @@ function useNowPlaying(): NowPlaying | null {
   }
 
   const subtitle =
-    status.isHoming ? 'Homing…'
-    : status.isClearing ? 'Clearing…'
-    : status.isQuiet ? 'Quiet hours'
+    status.isHoming ? tr('Homing…')
+    : status.isClearing ? tr('Clearing…')
+    : status.isQuiet ? tr('Quiet hours')
     // Between-patterns wait: the firmware reports Idle, but a playlist is mid-run.
     // Say so plainly instead of showing the playlist line (which reads as "playing").
-    : pausing ? `Between patterns${status.playlist ? ` · ${status.playlist.index + 1}/${status.playlist.total}` : ''}`
-    : status.playlist ? `${status.playlist.name ?? 'Playlist'} · ${status.playlist.index + 1}/${status.playlist.total}`
-    : status.isPaused ? 'Paused'
-    : status.state
+    : pausing ? `${tr('Between patterns')}${status.playlist ? ` · ${status.playlist.index + 1}/${status.playlist.total}` : ''}`
+    : status.playlist ? `${status.playlist.name ?? tr('Playlist')} · ${status.playlist.index + 1}/${status.playlist.total}`
+    : status.isPaused ? tr('Paused')
+    : tr(status.state) // i18n: 'Idle', 'Run', 'Hold', 'Alarm', 'Home'
 
   const drawn = pausing ? 1 : status.isHoming || !currentFile ? null : status.fraction
 
@@ -203,8 +204,8 @@ function useNowPlaying(): NowPlaying | null {
 
 type Act = ReturnType<typeof useBoardAction>['act']
 const togglePause = (np: NowPlaying, act: Act) =>
-  np.status.isPaused ? act(() => board.resume(np.base), 'Resumed', 'resume the pattern') : act(() => board.pause(np.base), 'Paused', 'pause the pattern')
-const skip = (np: NowPlaying, act: Act) => act(() => board.skip(np.base), 'Skipping', 'skip to the next pattern')
+  np.status.isPaused ? act(() => board.resume(np.base), tr('Resumed'), 'resume the pattern') : act(() => board.pause(np.base), tr('Paused'), 'pause the pattern')
+const skip = (np: NowPlaying, act: Act) => act(() => board.skip(np.base), tr('Skipping'), 'skip to the next pattern')
 const openPlayer = () => usePlayerSheet.getState().setExpanded(true)
 
 function PlayPause({ np, act, size }: { np: NowPlaying; act: Act; size: number }) {
@@ -213,7 +214,7 @@ function PlayPause({ np, act, size }: { np: NowPlaying; act: Act; size: number }
     <Pressable
       onPress={() => togglePause(np, act)}
       accessibilityRole="button"
-      accessibilityLabel={np.status.isPaused ? 'Resume' : 'Pause'}
+      accessibilityLabel={np.status.isPaused ? tr('Resume') : tr('Pause')}
       style={[styles.playBtn, { backgroundColor: colors.primary, width: size, height: size }]}
     >
       <MaterialIcons name={np.status.isPaused ? 'play-arrow' : 'pause'} size={Math.round(size * 0.58)} color={colors.primaryForeground} />
@@ -267,7 +268,7 @@ export function MiniPlayer({ placement }: { placement: 'regular' | 'inline' | 'f
   if (!np) return null
 
   const skipBtn = np.status.playlist ? (
-    <IconButton icon="skip-next" size={26} color={colors.foreground} label="Skip to next pattern" onPress={() => skip(np, act)} />
+    <IconButton icon="skip-next" size={26} color={colors.foreground} label={tr('Skip to next pattern')} onPress={() => skip(np, act)} />
   ) : null
 
   if (placement !== 'floating') {
@@ -276,7 +277,7 @@ export function MiniPlayer({ placement }: { placement: 'regular' | 'inline' | 'f
         <MiniThumb name={patternKey(np.displayFile)} size={32} />
         <View style={{ flex: 1 }}>
           <Text numberOfLines={1} maxFontSizeMultiplier={CAPSULE_TEXT_MAX} style={[styles.capsuleTitle, { color: colors.foreground }]}>
-            {np.name || 'Idle'}
+            {np.name || tr('Idle')}
           </Text>
           <Text numberOfLines={1} maxFontSizeMultiplier={CAPSULE_TEXT_MAX} style={{ color: colors.mutedForeground, fontSize: font.size.xs }}>
             {np.subtitle}
@@ -286,7 +287,7 @@ export function MiniPlayer({ placement }: { placement: 'regular' | 'inline' | 'f
           icon={np.status.isPaused ? 'play-arrow' : 'pause'}
           size={28}
           color={colors.foreground}
-          label={np.status.isPaused ? 'Resume' : 'Pause'}
+          label={np.status.isPaused ? tr('Resume') : tr('Pause')}
           onPress={() => togglePause(np, act)}
         />
         {skipBtn}
@@ -299,7 +300,7 @@ export function MiniPlayer({ placement }: { placement: 'regular' | 'inline' | 'f
       <Pressable onPress={openPlayer} style={[styles.bar, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <MiniThumb name={patternKey(np.displayFile)} size={46} />
         <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>{np.name || 'Idle'}</Text>
+          <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>{np.name || tr('Idle')}</Text>
           <Text numberOfLines={1} style={{ color: colors.mutedForeground, fontSize: font.size.xs }}>{np.subtitle}</Text>
           <View style={[styles.miniTrack, { backgroundColor: colors.border }]}>
             <View style={[styles.miniFill, { width: `${np.pct}%`, backgroundColor: colors.live }]} />
@@ -462,12 +463,12 @@ export function NowPlayingSheet() {
       // Content height, not a full page: a rectangular table's frame is short,
       // and a page sheet left half the screen empty under the speed slider.
       variant="fit"
-      title={queue ? st.playlist?.name ?? 'Queue' : shown.subtitle}
+      title={queue ? st.playlist?.name ?? tr('Queue') : shown.subtitle}
       onBack={queue ? () => setPage('player') : undefined}
-      leading={<IconButton icon="expand-more" size={28} color={colors.foreground} label="Collapse player" onPress={close} />}
+      leading={<IconButton icon="expand-more" size={28} color={colors.foreground} label={tr('Collapse player')} onPress={close} />}
       trailing={
         queue ? undefined : st.playlist ? (
-          <IconButton icon="queue-music" size={26} color={colors.foreground} label="Show queue" onPress={() => setPage('queue')} />
+          <IconButton icon="queue-music" size={26} color={colors.foreground} label={tr('Show queue')} onPress={() => setPage('queue')} />
         ) : (
           <View />
         )
@@ -523,7 +524,7 @@ function PlayerBody({ shown, size, upNextFile, onUpNext, onFull, horizontal, com
           onPress={onFull}
           disabled={!rect}
           accessibilityRole={rect ? 'button' : undefined}
-          accessibilityLabel={rect ? 'Full screen' : undefined}
+          accessibilityLabel={rect ? tr('Full screen') : undefined}
         >
           <LiveDrawing name={shown.displayFile} size={size} pct={shown.pct} drawn={shown.drawn} ball={shown.ball} />
           {rect ? (
@@ -537,14 +538,14 @@ function PlayerBody({ shown, size, upNextFile, onUpNext, onFull, horizontal, com
   const rest = (
     <>
       {eyebrow ? <Text numberOfLines={1} style={[styles.bodyEyebrow, { color: colors.mutedForeground }]}>{eyebrow}</Text> : null}
-      <Text numberOfLines={compact ? 1 : 2} style={[styles.bigTitle, { color: colors.foreground }]}>{shown.name || 'Idle'}</Text>
+      <Text numberOfLines={compact ? 1 : 2} style={[styles.bigTitle, { color: colors.foreground }]}>{shown.name || tr('Idle')}</Text>
       {/* Between-patterns wait: the name/preview above is what's on the sand
           now; make it unmistakable that we're waiting, not still drawing it. */}
       {shown.pausing ? (
         <View style={[styles.pausePill, { borderColor: colors.live }]}>
           <MaterialIcons name="hourglass-top" size={14} color={colors.live} />
           <Text style={{ color: colors.live, fontSize: font.size.sm, fontWeight: font.weight.medium }}>
-            Waiting for the next pattern
+            {tr('Waiting for the next pattern')}
           </Text>
         </View>
       ) : null}
@@ -555,17 +556,17 @@ function PlayerBody({ shown, size, upNextFile, onUpNext, onFull, horizontal, com
             <PatternThumb name={upNextFile} size={compact ? (rect ? 50 : 36) : rect ? 84 : 64} />
           </View>
           <Text numberOfLines={2} style={[styles.upNext, { color: colors.mutedForeground }]}>
-            Up next: {prettyName(upNextFile)}
+            {tr('Up next: {name}', { name: prettyName(upNextFile) })}
           </Text>
         </Pressable>
       ) : null}
 
       <ProgressBar pct={shown.pct} elapsedMs={shown.hasProgress ? shown.elapsedMs : null} remainingMs={shown.remainingMs} />
       <View style={styles.controls}>
-        <IconButton icon="stop" size={30} color={colors.foreground} label="Stop" onPress={() => act(() => board.stop(shown.base), 'Stopped', 'stop the table')} />
+        <IconButton icon="stop" size={30} color={colors.foreground} label={tr('Stop')} onPress={() => act(() => board.stop(shown.base), tr('Stopped'), 'stop the table')} />
         <PlayPause np={shown} act={act} size={compact ? 52 : 60} />
         {st.playlist ? (
-          <IconButton icon="skip-next" size={30} color={colors.foreground} label="Skip to next pattern" onPress={() => skip(shown, act)} />
+          <IconButton icon="skip-next" size={30} color={colors.foreground} label={tr('Skip to next pattern')} onPress={() => skip(shown, act)} />
         ) : (
           <View style={{ width: 38 }} />
         )}
@@ -609,7 +610,7 @@ function QueueList({ upcoming }: { upcoming: string[] }): React.JSX.Element {
       keyExtractor={(it, i) => `${it}-${i}`}
       contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.lg }}
       ListEmptyComponent={
-        <Text style={{ color: colors.mutedForeground, textAlign: 'center', marginTop: 40 }}>No upcoming patterns.</Text>
+        <Text style={{ color: colors.mutedForeground, textAlign: 'center', marginTop: 40 }}>{tr('No upcoming patterns.')}</Text>
       }
       renderItem={({ item, index }) => (
         <View style={[styles.queueRow, { borderColor: colors.border, backgroundColor: colors.card }]}>
@@ -631,7 +632,7 @@ function FullPlayer({ shown, open, onClose, onDismissed }: { shown: NowPlaying; 
     ? `${fmt(shown.elapsedMs)} · ${shown.pct}%${shown.remainingMs != null ? ` · -${fmt(shown.remainingMs)}` : ''}`
     : `${shown.pct}%`
   return (
-    <FullscreenPlayer title={open ? shown.name || 'Now playing' : null} onClose={onClose} onDismissed={onDismissed}>
+    <FullscreenPlayer title={open ? shown.name || tr('Now playing') : null} onClose={onClose} onDismissed={onDismissed}>
       {(w) => (
         <View style={{ width: w, alignItems: 'center', gap: spacing.sm }}>
           <LiveDrawing name={shown.displayFile} size={w} pct={shown.pct} drawn={shown.drawn} ball={shown.ball} />
@@ -696,14 +697,14 @@ function Pane({ split }: { split: Split }): React.JSX.Element {
         <TablePill />
         {underBar ? null : <View style={{ flex: 1 }} />}
         {playlist ? (
-          <IconButton icon={showQueue ? 'close' : 'queue-music'} size={24} color={colors.foreground} label={showQueue ? 'Hide queue' : 'Show queue'} onPress={() => setQueue(!showQueue)} />
+          <IconButton icon={showQueue ? 'close' : 'queue-music'} size={24} color={colors.foreground} label={showQueue ? tr('Hide queue') : tr('Show queue')} onPress={() => setQueue(!showQueue)} />
         ) : null}
       </View>
       {!np ? (
         <IdleTable size={top ? Math.max(100, Math.min(size, pane.height - 200)) : Math.min(size, 320)} />
       ) : showQueue ? (
         <>
-          <Text numberOfLines={1} style={[styles.paneEyebrow, { color: colors.mutedForeground }]}>Queue · {playlist?.name}</Text>
+          <Text numberOfLines={1} style={[styles.paneEyebrow, { color: colors.mutedForeground }]}>{tr('Queue · {name}', { name: playlist?.name })}</Text>
           <QueueList upcoming={upcoming} />
         </>
       ) : top ? (
@@ -732,9 +733,9 @@ function IdleTable({ size }: { size: number }): React.JSX.Element {
       ) : (
         <TableDisc size={size} ball={online ? { theta: online.theta, rho: online.rho } : null} color={colors.foreground} />
       )}
-      <Text style={[styles.bigTitle, { color: colors.foreground }]}>{online ? 'Nothing playing' : 'Table offline'}</Text>
+      <Text style={[styles.bigTitle, { color: colors.foreground }]}>{online ? tr('Nothing playing') : tr('Table offline')}</Text>
       <Text style={{ color: colors.mutedForeground, textAlign: 'center' }}>
-        {online ? 'Play a pattern from Browse or Playlists.' : 'Waiting for the table to come back.'}
+        {online ? tr('Play a pattern from Browse or Playlists.') : tr('Waiting for the table to come back.')}
       </Text>
     </View>
   )

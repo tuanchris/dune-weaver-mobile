@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 import { useTheme } from '../stores/useTheme'
 import { Slider } from './ui'
 import { radius, spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 /** The speed range the control offers. The firmware takes 0..100000, but the
  * slider has always declared 50..500 as the supported band, so typed values
@@ -76,7 +77,7 @@ export function SpeedControl({
   return (
     <>
       <View style={styles.header}>
-        <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>Speed</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{tr('Speed')}</Text>
         {editing ? (
           <View style={styles.editRow}>
             <TextInput
@@ -89,7 +90,7 @@ export function SpeedControl({
               keyboardType="number-pad"
               returnKeyType="done"
               maxLength={6}
-              accessibilityLabel={percent ? 'Speed in percent' : 'Speed in mm per minute'}
+              accessibilityLabel={percent ? tr('Speed in percent') : tr('Speed in mm per minute')}
               style={[
                 styles.input,
                 { color: colors.foreground, backgroundColor: colors.inputBackground, borderColor: colors.primary },
@@ -104,11 +105,15 @@ export function SpeedControl({
             onPress={startEdit}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel={`Speed ${shown} ${percent ? 'percent' : 'mm per minute'}, tap to type an exact value`}
+            accessibilityLabel={
+              percent
+                ? tr('Speed {shown} percent, tap to type an exact value', { shown })
+                : tr('Speed {shown} mm per minute, tap to type an exact value', { shown })
+            }
             style={({ pressed }) => [styles.readout, { opacity: pressed ? 0.6 : 1 }]}
           >
             <Text style={{ color: colors.foreground, fontFamily: font.family.monoMedium, fontSize: font.size.sm }}>
-              {percent ? `${shown}%` : `${shown} mm/min${feedOverride !== 100 ? ` · ${feedOverride}%` : ''}`}
+              {percent ? `${shown}%` : tr('{shown} mm/min{feedOverride}', { shown, feedOverride: feedOverride !== 100 ? ` · ${feedOverride}%` : '' })}
             </Text>
           </Pressable>
         )}

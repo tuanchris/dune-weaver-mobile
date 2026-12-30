@@ -22,6 +22,7 @@ import { fetchLatestFirmware } from './updates'
 import { fetchHubCatalog, newHubPatterns } from './patternHub'
 import { restore as restoreAccount, useHubAccount } from './hubAuth'
 import { navigationRef } from '../navigation'
+import { tr, trn, useLang } from '../i18n'
 
 export const NOTIFY_SUPPORTED = true
 export type NotifyKind = 'hub' | 'fw'
@@ -52,6 +53,7 @@ TaskManager.defineTask(TASK, async () => {
 
 async function runChecks(): Promise<void> {
   await initAppLog()
+  if (!useLang.getState().hydrated) await useLang.getState().hydrate()
   // Launched just for this task, nothing has loaded (App.tsx waits for the
   // foreground). Already running, the stores are live: leave them.
   if (!useBoards.getState().hydrated) {
@@ -81,13 +83,17 @@ async function checkHub(test = false): Promise<boolean> {
   const names = fresh.slice(0, 2).map((p) => p.title)
   const rest = fresh.length - names.length
   await post(
-    fresh.length === 1 ? 'New on the Pattern Hub' : `${fresh.length} new patterns on the Pattern Hub`,
-    rest > 0 ? `${names.join(', ')} and ${rest} more.` : `${names.join(' and ')}.`,
+    trn(fresh.length, 'New on the Pattern Hub', '{n} new patterns on the Pattern Hub'),
+    rest > 0 ? tr('{names} and {rest} more.', { names: names.join(', '), rest }) : `${listOf(names)}.`,
     'hub',
   )
   usePrefs.getState().setHubNotified([...new Set([...usePrefs.getState().hubNotified, ...fresh.map((p) => p.id)])])
   return true
 }
+
+/** "A", "A and B", "A, B and C". */
+const listOf = (names: string[]): string =>
+  names.length < 2 ? (names[0] ?? '') : tr('{names} and {last}', { names: names.slice(0, -1).join(', '), last: names[names.length - 1] })
 
 /** A new firmware release (the same check as the Settings badge), once, naming every saved table that's behind.
  * `test` (testNotify) names every real table, behind or not. Resolves whether it posted. */
@@ -97,8 +103,7 @@ async function checkFirmware(test = false): Promise<boolean> {
   const behind = useBoards.getState().boards.filter((b) => !isDemoBase(b.base) && (test || fwUpdateAvailable(latest, b.fw)))
   if (!behind.length) return false
   const names = behind.map((b) => b.name)
-  const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-  await post(`Firmware ${latest.version} is out`, `Update ${who} in Settings › Firmware.`, 'firmware')
+    await post(tr('Firmware {version} is out', { version: latest.version }), tr('Update {who} in Settings › Firmware.', { who: listOf(names) }), 'firmware')
   usePrefs.getState().setFwNotified(latest.version)
   return true
 }
@@ -106,7 +111,7 @@ async function checkFirmware(test = false): Promise<boolean> {
 async function ensureChannel(): Promise<void> {
   if (Platform.OS !== 'android') return
   await Notifications.setNotificationChannelAsync(CHANNEL, {
-    name: 'New patterns and updates',
+    name: tr('New patterns and updates'),
     importance: Notifications.AndroidImportance.DEFAULT,
   })
 }
@@ -167,7 +172,7 @@ export async function syncNotifyTask(): Promise<void> {
 
 /** What a 'restricted' answer from setNotify means, said to the user. */
 export function explainRestricted(): void {
-  Alert.alert('Can’t check in the background', 'This device doesn’t run background tasks (the iOS simulator never does).')
+  Alert.alert(tr('Can’t check in the background'), tr('This device doesn’t run background tasks (the iOS simulator never does).'))
 }
 
 /**
@@ -195,10 +200,10 @@ async function askHubNotify(): Promise<void> {
   const perm = await Notifications.getPermissionsAsync()
   // Refused in the system's Settings: asking would do nothing. The switch still says how.
   if (!perm.granted && !perm.canAskAgain) return
-  Alert.alert('Get notified about new patterns?', 'Dune Weaver can let you know when patterns are added to the Pattern Hub. You can change this in Settings › duneweaver.com.', [
-    { text: 'Not now', style: 'cancel' },
+  Alert.alert(tr('Get notified about new patterns?'), tr('Dune Weaver can let you know when patterns are added to the Pattern Hub. You can change this in Settings › duneweaver.com.'), [
+    { text: tr('Not now'), style: 'cancel' },
     {
-      text: 'Notify me',
+      text: tr('Notify me'),
       onPress: () =>
         void setNotify('hub', true)
           .then((r) => r === 'restricted' && explainRestricted())

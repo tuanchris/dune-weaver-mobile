@@ -14,6 +14,7 @@ import { SettingsPage } from './SettingsPage'
 import { NotifyToggle } from '../../components/NotifyToggle'
 import { useAskHubNotify } from '../../lib/notify'
 import { spacing, font } from '../../theme'
+import { tr } from '../../i18n'
 
 /** The duneweaver.com account behind Pattern Hub downloads (lib/hubAuth.ts).
  * No purchase wording and no shop links here (App Store 3.1.1 / 3.1.3). */
@@ -68,8 +69,8 @@ export function AccountSettings(): React.JSX.Element {
     return (
       <SettingsPage title="duneweaver.com">
         <Card>
-          <Text style={muted}>Pattern Hub is for every Dune Weaver plan owner. Sign in with your duneweaver.com account to sync its patterns to your phone and table.</Text>
-          <Button title="Sign in" icon="login" loading={signingIn} onPress={doSignIn} />
+          <Text style={muted}>{tr('Pattern Hub is for every Dune Weaver plan owner. Sign in with your duneweaver.com account to sync its patterns to your phone and table.')}</Text>
+          <Button title={tr('Sign in')} icon="login" loading={signingIn} onPress={doSignIn} />
         </Card>
       </SettingsPage>
     )
@@ -80,20 +81,20 @@ export function AccountSettings(): React.JSX.Element {
       <Card>
         {email ? <Text numberOfLines={2} style={[styles.email, { color: colors.foreground }]}>{email}</Text> : null}
         {state === 'member' ? (
-          <Text style={muted}>Plan owner</Text>
+          <Text style={muted}>{tr('Plan owner')}</Text>
         ) : state === 'notMember' ? (
           <>
-            <Text style={muted}>Pattern Hub downloads are for Dune Weaver plan owners.</Text>
-            <Text style={muted}>Use the duneweaver.com account your plan is under.</Text>
+            <Text style={muted}>{tr('Pattern Hub downloads are for Dune Weaver plan owners.')}</Text>
+            <Text style={muted}>{tr('Use the duneweaver.com account your plan is under.')}</Text>
           </>
         ) : (
-          <Text style={muted}>{checking ? 'Checking your duneweaver.com account…' : 'Signed in. Can’t reach duneweaver.com right now.'}</Text>
+          <Text style={muted}>{checking ? tr('Checking your duneweaver.com account…') : tr('Signed in. Can’t reach duneweaver.com right now.')}</Text>
         )}
         <View style={styles.actions}>
           {showHub ? (
-            <Button title="Open Pattern Hub" icon="public" onPress={() => navigation.navigate('Browse', { tab: 'hub' })} />
+            <Button title={tr('Open Pattern Hub')} icon="public" onPress={() => navigation.navigate('Browse', { tab: 'hub' })} />
           ) : null}
-          <Button title="Sign out" icon="logout" variant="secondary" onPress={() => void signOut().catch(() => toast.error('Couldn’t sign out. Try again.'))} />
+          <Button title={tr('Sign out')} icon="logout" variant="secondary" onPress={() => void signOut().catch(() => toast.error(tr('Couldn’t sign out. Try again.')))} />
         </View>
       </Card>
       {showHub && state === 'member' ? (
@@ -101,35 +102,35 @@ export function AccountSettings(): React.JSX.Element {
           <CardTitle>Pattern Hub</CardTitle>
           <View style={styles.row}>
             <View style={{ flex: 1, paddingRight: spacing.md }}>
-              <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>Download new patterns</Text>
+              <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>{tr('Download new patterns')}</Text>
               <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-                Patterns added to the hub come to this phone when the app opens. Not to the table.
+                {tr('Patterns added to the hub come to this phone when the app opens. Not to the table.')}
               </Text>
             </View>
             <Toggle value={hubAuto} onValueChange={switchAuto} disabled={switching} />
           </View>
           <View style={{ marginTop: spacing.md }}>
-            <NotifyToggle kind="hub" title="Notify me about new patterns" detail="When patterns are added to the hub. This phone checks now and then, when the system lets it (often overnight)." />
+            <NotifyToggle kind="hub" title={tr('Notify me about new patterns')} detail={tr('When patterns are added to the hub. This phone checks now and then, when the system lets it (often overnight).')} />
           </View>
         </Card>
       ) : null}
       {/* Its own card at the foot of the page, away from Sign out, and confirmed first:
           a slip shouldn't start a deletion (App Review 5.1.1(v) still wants it findable). */}
       <Card>
-        <Text style={[muted, styles.text]}>Deleting your duneweaver.com account is permanent. You confirm it on duneweaver.com.</Text>
-        <Button title="Delete account…" icon="delete-outline" variant="destructive" onPress={confirmDelete} />
+        <Text style={[muted, styles.text]}>{tr('Deleting your duneweaver.com account is permanent. You confirm it on duneweaver.com.')}</Text>
+        <Button title={tr('Delete account…')} icon="delete-outline" variant="destructive" onPress={confirmDelete} />
       </Card>
     </SettingsPage>
   )
 }
 
 function confirmDelete(): void {
-  Alert.alert('Delete your duneweaver.com account?', 'This can’t be undone. duneweaver.com opens next, where you confirm the deletion.', [
-    { text: 'Cancel', style: 'cancel' },
+  Alert.alert(tr('Delete your duneweaver.com account?'), tr('This can’t be undone. duneweaver.com opens next, where you confirm the deletion.'), [
+    { text: tr('Cancel'), style: 'cancel' },
     {
-      text: 'Continue',
+      text: tr('Continue'),
       style: 'destructive',
-      onPress: () => void Linking.openURL(`${SITE}/account/delete`).catch(() => toast.error('Couldn’t open duneweaver.com')),
+      onPress: () => void Linking.openURL(`${SITE}/account/delete`).catch(() => toast.error(tr('Couldn’t open duneweaver.com'))),
     },
   ])
 }

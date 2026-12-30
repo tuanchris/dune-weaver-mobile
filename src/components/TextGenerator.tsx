@@ -42,6 +42,7 @@ import { Button, Card, CardTitle, Segmented, Slider } from './ui'
 import { MAX_SIZE, SymbolCanvas, TEXT_MIN, canvasMap, type Sym, type TextItem } from './SymbolCanvas'
 import { SAND, SandView, sandTable, type SandHandle, type SandState } from './SandView'
 import { font, radius, spacing } from '../theme'
+import { tr, trn } from '../i18n'
 
 /** Create from text is offered only while this is true. Held back from 1.4.0 (owner's call, 2026-11-14): Browse's "+"
  * imports straight away, there's no callout, and Settings › Table size doesn't mention it. */
@@ -115,36 +116,36 @@ const TILE_H = 40
 const SMALL_BALLS = 3.2
 
 const ROW_SIZES: { value: RowSize; label: string }[] = [
-  { value: 'same', label: 'Same size' },
-  { value: 'fill', label: 'Fill each row' },
+  { value: 'same', get label() { return tr('Same size') } },
+  { value: 'fill', get label() { return tr('Fill each row') } },
 ]
 const JOINS: { value: Join; label: string }[] = [
-  { value: 'edge', label: 'Along the edge' },
-  { value: 'beside', label: 'Beside the text' },
+  { value: 'edge', get label() { return tr('Along the edge') } },
+  { value: 'beside', get label() { return tr('Beside the text') } },
 ]
 const STYLES: { value: Style; label: string }[] = [
-  { value: 'lines', label: 'On lines' },
-  { value: 'inlay', label: 'Inlaid' },
+  { value: 'lines', get label() { return tr('On lines') } },
+  { value: 'inlay', get label() { return tr('Inlaid') } },
 ]
 const STYLE_HINT: Record<Style, string> = {
-  lines: 'The letters sit on a line the ball runs along.',
-  inlay: 'The sand round the letters is raked, and each letter is drawn into it: no lines join them. It takes longer to draw.',
+  get lines() { return tr('The letters sit on a line the ball runs along.') },
+  get inlay() { return tr('The sand round the letters is raked, and each letter is drawn into it: no lines join them. It takes longer to draw.') },
 }
 const HOSTS: { value: Host; label: string }[] = [
-  { value: 'spiral', label: 'Spiral' },
-  { value: 'lanes', label: 'Lanes' },
+  { value: 'spiral', get label() { return tr('Spiral') } },
+  { value: 'lanes', get label() { return tr('Lanes') } },
 ]
 const HOST_HINT: Record<Host, string> = {
-  spiral: 'One line spiralling out from the centre.',
-  lanes: 'Straight lines across the table, corner to corner.',
+  get spiral() { return tr('One line spiralling out from the centre.') },
+  get lanes() { return tr('Straight lines across the table, corner to corner.') },
 }
 const LETTERS: { value: Letters; label: string }[] = [
-  { value: 'solid', label: 'Solid' },
-  { value: 'outline', label: 'Outline' },
+  { value: 'solid', get label() { return tr('Solid') } },
+  { value: 'outline', get label() { return tr('Outline') } },
 ]
 const JOIN_HINT: Record<Join, string> = {
-  edge: 'Every row’s line runs to the edge, and the ball moves along the edge to the next row.',
-  beside: 'The ball moves to the next row beside the text. Only the first and last lines reach the edge.',
+  get edge() { return tr('Every row’s line runs to the edge, and the ball moves along the edge to the next row.') },
+  get beside() { return tr('The ball moves to the next row beside the text. Only the first and last lines reach the edge.') },
 }
 
 /** The last recipe per kind of table, for this app session. */
@@ -294,7 +295,7 @@ export function TextGenerator({ visible, rect, travel, size, taken, onClose, onS
   const dirty = recipe !== initial
 
   const first = recipe.texts[0]
-  const suggested = cleanName(textRows(first?.text ?? '')[0] ?? '') || (recipe.style === 'inlay' && recipe.symbols[0] ? SYMBOLS[recipe.symbols[0].ch]?.label : '') || 'Text'
+  const suggested = cleanName(textRows(first?.text ?? '')[0] ?? '') || (recipe.style === 'inlay' && recipe.symbols[0] ? cleanName(tr(SYMBOLS[recipe.symbols[0].ch]?.label ?? '')) : '') || tr('Text')
   const wanted = cleanName(name) || suggested
   const fileStem = useMemo(() => {
     if (!taken(wanted)) return wanted
@@ -308,7 +309,7 @@ export function TextGenerator({ visible, rect, travel, size, taken, onClose, onS
     setTimeout(() => {
       try {
         const layout = layoutText(patternOptions(recipe, frame))
-        if (!layout) throw new Error('There’s nothing to draw.')
+        if (!layout) throw new Error(tr('There’s nothing to draw.'))
         // Never overwrite a file already in the library folder (imports, Pattern Hub downloads).
         const ext = frame.round ? '.thr' : '.gcode'
         const dir = new Directory(Paths.document, 'thr')
@@ -331,10 +332,10 @@ export function TextGenerator({ visible, rect, travel, size, taken, onClose, onS
   const requestClose = () => {
     if (saving) return
     if (!dirty) return onClose()
-    Alert.alert('Discard this pattern?', 'It isn’t in your library yet.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: onClose },
-      ...(drawable ? [{ text: 'Save', onPress: save }] : []),
+    Alert.alert(tr('Discard this pattern?'), tr('It isn’t in your library yet.'), [
+      { text: tr('Keep editing'), style: 'cancel' },
+      { text: tr('Discard'), style: 'destructive', onPress: onClose },
+      ...(drawable ? [{ text: tr('Save'), onPress: save }] : []),
     ])
   }
 
@@ -345,10 +346,10 @@ export function TextGenerator({ visible, rect, travel, size, taken, onClose, onS
       visible={visible}
       onClose={requestClose}
       dismissible={!dirty && !saving}
-      title={page === 'add' ? 'Add' : page === 'preview' ? 'Preview' : 'New text'}
+      title={page === 'add' ? tr('Add') : page === 'preview' ? tr('Preview') : tr('New text')}
       onBack={page === 'main' ? undefined : () => setPage('main')}
-      leading={<SheetButton title="Cancel" onPress={requestClose} disabled={saving} />}
-      trailing={page === 'add' ? undefined : <SheetButton title="Save" prominent onPress={save} loading={saving} disabled={!drawable} />}
+      leading={<SheetButton title={tr('Cancel')} onPress={requestClose} disabled={saving} />}
+      trailing={page === 'add' ? undefined : <SheetButton title={tr('Save')} prominent onPress={save} loading={saving} disabled={!drawable} />}
     >
       <Body
         recipe={recipe}
@@ -436,7 +437,7 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
     const [x, y] = freeSpot()
     const t: TextEl = {
       uid: nextUid++,
-      text: 'Text',
+      text: tr('Text'),
       font: recipe.texts[recipe.texts.length - 1]?.font ?? 'geometric',
       size: 40,
       rowSize: 'same',
@@ -488,37 +489,39 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
   let status: { text: string; error: boolean }
   if (!drawable)
     status = {
-      text: inlay ? 'Type something to write, or add a symbol.' : 'Type something to write.',
+      text: inlay ? tr('Type something to write, or add a symbol.') : tr('Type something to write.'),
       error: false,
     }
   else if (missing.length)
     status = {
-      text: `Can’t write ${missing.map((c) => `“${c}”`).join(' ')}. Left out.`,
+      text: tr('Can’t write {missing}. Left out.', { missing: missing.map((c) => `“${c}”`).join(' ') }),
       error: true,
     }
   else if (small)
     status = {
-      text: 'Letters this small blur in the sand. Make them bigger, or use fewer or shorter rows.',
+      text: tr('Letters this small blur in the sand. Make them bigger, or use fewer or shorter rows.'),
       error: false,
     }
   else if (inlay && blurry.length)
     status = {
-      text: `${blurry.map((s) => SYMBOLS[s.ch]?.label).join(', ')}: details blur this small. Make ${blurry.length > 1 ? 'them' : 'it'} bigger.`,
+      text: trn(blurry.length, '{names}: details blur this small. Make it bigger.', '{names}: details blur this small. Make them bigger.', {
+        names: blurry.map((s) => tr(SYMBOLS[s.ch]?.label ?? '')).join(', '),
+      }),
       error: false,
     }
   else if (selected == null)
     status = {
-      text: inlay ? 'Tap a text or a symbol to change it.' : 'Tap the text to change it.',
+      text: inlay ? tr('Tap a text or a symbol to change it.') : tr('Tap the text to change it.'),
       error: false,
     }
   else if (currentText && !inlay)
     status = {
-      text: 'On lines, the text fills the table. Inlaid, it moves.',
+      text: tr('On lines, the text fills the table. Inlaid, it moves.'),
       error: false,
     }
   else
     status = {
-      text: 'Drag to move. Pinch, or drag a handle, to resize and turn.',
+      text: tr('Drag to move. Pinch, or drag a handle, to resize and turn.'),
       error: false,
     }
 
@@ -529,13 +532,13 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
     const cell = (sheetW - spacing.md * 2 - spacing.sm * (cols - 1)) / cols
     return (
       <ScrollView style={styles.flex} contentContainerStyle={styles.scroll}>
-        <Button title="Add text" icon="text-fields" variant="secondary" disabled={recipe.texts.length >= MAX_TEXTS} onPress={addText} />
+        <Button title={tr('Add text')} icon="text-fields" variant="secondary" disabled={recipe.texts.length >= MAX_TEXTS} onPress={addText} />
         <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-          Each text has its own font, size and place.
-          {inlay ? '' : ' On lines, only the first is drawn.'}
+          {tr('Each text has its own font, size and place.')}
+          {inlay ? '' : ` ${tr('On lines, only the first is drawn.')}`}
         </Text>
-        <CardTitle>Symbols</CardTitle>
-        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Drawn into the raking like the letters, in lines that follow its shape. Up to {MAX_SYMBOLS}.</Text>
+        <CardTitle>{tr('Symbols')}</CardTitle>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tr('Drawn into the raking like the letters, in lines that follow its shape. Up to {MAX_SYMBOLS}.', { MAX_SYMBOLS })}</Text>
         <View style={styles.grid}>
           {SYMBOL_IDS.map((ch) => (
             <Pressable
@@ -543,7 +546,7 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
               onPress={() => addSymbol(ch)}
               disabled={recipe.symbols.length >= MAX_SYMBOLS}
               accessibilityRole="button"
-              accessibilityLabel={`Add ${SYMBOLS[ch].label}`}
+              accessibilityLabel={tr('Add {label}', { label: tr(SYMBOLS[ch].label) })}
               style={({ pressed }) => [
                 styles.symbolTile,
                 {
@@ -583,7 +586,7 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
   )
   const textLabel = (t: TextEl) => {
     const row = textRows(t.text)[0] ?? ''
-    return row ? (row.length > 12 ? `${row.slice(0, 11)}…` : row) : 'Text'
+    return row ? (row.length > 12 ? `${row.slice(0, 11)}…` : row) : tr('Text')
   }
   const centre = (uid: number) =>
     recipe.texts.some((t) => t.uid === uid)
@@ -628,7 +631,7 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
         >
           {status.text}
         </Text>
-        <Button title="Preview" icon="visibility" variant="secondary" disabled={!drawable} onPress={() => setPage('preview')} />
+        <Button title={tr('Preview')} icon="visibility" variant="secondary" disabled={!drawable} onPress={() => setPage('preview')} />
       </View>
 
       <View style={styles.flex}>
@@ -637,7 +640,7 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
             'pattern',
             selected == null,
             () => setSelected(null),
-            'Pattern settings',
+            tr('Pattern settings'),
             <MaterialIcons name="tune" size={20} color={selected == null ? colors.primaryForeground : colors.foreground} />,
           )}
           {recipe.texts.map((t, i) =>
@@ -646,7 +649,7 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
                   `t${t.uid}`,
                   t.uid === selected,
                   () => setSelected(t.uid),
-                  `Text: ${textLabel(t)}`,
+                  tr('Text: {label}', { label: textLabel(t) }),
                   <Text
                     numberOfLines={1}
                     style={[
@@ -661,8 +664,8 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
                 )
               : null,
           )}
-          {inlay ? recipe.symbols.map((s) => chip(`s${s.uid}`, s.uid === selected, () => setSelected(s.uid), SYMBOLS[s.ch]?.label ?? 'Symbol', <SymbolIcon ch={s.ch} size={24} color={s.uid === selected ? colors.primaryForeground : undefined} />)) : null}
-          {chip('add', false, () => setPage('add'), 'Add a text or a symbol', <MaterialIcons name="add" size={22} color={colors.foreground} />)}
+          {inlay ? recipe.symbols.map((s) => chip(`s${s.uid}`, s.uid === selected, () => setSelected(s.uid), tr(SYMBOLS[s.ch]?.label ?? 'Symbol'), <SymbolIcon ch={s.ch} size={24} color={s.uid === selected ? colors.primaryForeground : undefined} />)) : null}
+          {chip('add', false, () => setPage('add'), tr('Add a text or a symbol'), <MaterialIcons name="add" size={22} color={colors.foreground} />)}
         </ScrollView>
 
         {/* A multi-line field has no Done key: dragging the controls puts the keyboard away. */}
@@ -684,12 +687,12 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
                       text: t.split('\n').slice(0, MAX_LINES).join('\n'),
                     })
                   }
-                  placeholder="What should the table say?"
+                  placeholder={tr('What should the table say?')}
                   placeholderTextColor={colors.mutedForeground}
                   multiline
                   maxLength={MAX_CHARS}
                   autoCorrect={false}
-                  accessibilityLabel="Text to write"
+                  accessibilityLabel={tr('Text to write')}
                   style={[
                     styles.input,
                     styles.textArea,
@@ -700,7 +703,7 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
                     },
                   ]}
                 />
-                <Text style={[styles.hint, { color: colors.mutedForeground }]}>Each line is a row, up to {MAX_LINES}. Emoji like ♥ ⭐ 😊 draw too.</Text>
+                <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tr('Each line is a row, up to {MAX_LINES}. Emoji like ♥ ⭐ 😊 draw too.', { MAX_LINES })}</Text>
               </Card>
               <ScrollView horizontal showsHorizontalScrollIndicator={Platform.OS === 'web'} contentContainerStyle={styles.tiles} style={styles.strip}>
                 {FONT_IDS.map((id, i) => (
@@ -713,14 +716,14 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
               </ScrollView>
               <Card style={styles.card}>
                 <View style={styles.numberHead}>
-                  <Text style={[styles.flex, styles.rowText, { color: colors.foreground }]}>Size</Text>
+                  <Text style={[styles.flex, styles.rowText, { color: colors.foreground }]}>{tr('Size')}</Text>
                   <Text style={[styles.value, { color: colors.mutedForeground }]}>{currentText.size}%</Text>
                 </View>
                 <Slider value={currentText.size} min={TEXT_MIN * 100} max={100} step={1} onChange={(v) => setText(currentText.uid, { size: v })} />
                 {inlay ? (
                   <>
                     <View style={[styles.numberHead, { marginTop: spacing.sm }]}>
-                      <Text style={[styles.flex, styles.rowText, { color: colors.foreground }]}>Turn</Text>
+                      <Text style={[styles.flex, styles.rowText, { color: colors.foreground }]}>{tr('Turn')}</Text>
                       <Text style={[styles.value, { color: colors.mutedForeground }]}>{Math.round(currentText.place.rot)}°</Text>
                     </View>
                     <Slider
@@ -736,16 +739,16 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
                     />
                   </>
                 ) : null}
-                <Text style={[styles.label, { color: colors.foreground, marginTop: spacing.sm }]}>Rows</Text>
+                <Text style={[styles.label, { color: colors.foreground, marginTop: spacing.sm }]}>{tr('Rows')}</Text>
                 <Segmented fill value={currentText.rowSize} options={ROW_SIZES} onChange={(v) => setText(currentText.uid, { rowSize: v })} />
                 {inlay || recipe.texts.length > 1 ? (
                   <View style={styles.buttonRow}>
                     {inlay ? (
-                      <Button title="Centre" icon="filter-center-focus" variant="ghost" flex disabled={!currentText.place.x && !currentText.place.y} onPress={() => centre(currentText.uid)} />
+                      <Button title={tr('Centre')} icon="filter-center-focus" variant="ghost" flex disabled={!currentText.place.x && !currentText.place.y} onPress={() => centre(currentText.uid)} />
                     ) : null}
                     {recipe.texts.length > 1 ? (
                       <Button
-                        title="Remove"
+                        title={tr('Remove')}
                         icon="remove-circle-outline"
                         variant="ghost"
                         flex
@@ -760,14 +763,14 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
                     ) : null}
                   </View>
                 ) : null}
-                {!inlay && textIndex > 0 ? <Text style={[styles.hint, { color: colors.mutedForeground }]}>On lines, only the first text is drawn.</Text> : null}
+                {!inlay && textIndex > 0 ? <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tr('On lines, only the first text is drawn.')}</Text> : null}
               </Card>
             </>
           ) : current ? (
             <Card style={styles.card}>
               <View style={styles.numberHead}>
                 <SymbolIcon ch={current.ch} size={28} />
-                <Text style={[styles.flex, styles.rowText, { color: colors.foreground }]}>{SYMBOLS[current.ch]?.label}</Text>
+                <Text style={[styles.flex, styles.rowText, { color: colors.foreground }]}>{tr(SYMBOLS[current.ch]?.label ?? '')}</Text>
                 <Text style={[styles.value, { color: colors.mutedForeground }]}>{Math.round(current.size * 100)}%</Text>
               </View>
               <Slider
@@ -785,11 +788,13 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
                   },
                 ]}
               >
-                {current.size < goodSymbolSize(frame, current.ch) - 0.005 ? 'Details blur this small. ' : ''}
-                Reads well from {Math.ceil(goodSymbolSize(frame, current.ch) * 100)}%{frame.round ? ` (${Math.round(symbolBalls(current.ch) * size.ball)} mm)` : ''} on this table.
+                {current.size < goodSymbolSize(frame, current.ch) - 0.005 ? `${tr('Details blur this small.')} ` : ''}
+                {tr('Reads well from {size} on this table.', {
+                  size: `${Math.ceil(goodSymbolSize(frame, current.ch) * 100)}%${frame.round ? ` (${Math.round(symbolBalls(current.ch) * size.ball)} mm)` : ''}`,
+                })}
               </Text>
               <View style={[styles.numberHead, { marginTop: spacing.sm }]}>
-                <Text style={[styles.flex, styles.rowText, { color: colors.foreground }]}>Turn</Text>
+                <Text style={[styles.flex, styles.rowText, { color: colors.foreground }]}>{tr('Turn')}</Text>
                 <Text style={[styles.value, { color: colors.mutedForeground }]}>{Math.round(current.rot ?? 0)}°</Text>
               </View>
               <Slider
@@ -800,9 +805,9 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
                 onChange={(v) => setSymbols((l) => l.map((s) => (s.uid === current.uid ? keepOnTable(frame, { ...s, rot: v }) : s)))}
               />
               <View style={styles.buttonRow}>
-                <Button title="Centre" icon="filter-center-focus" variant="ghost" flex disabled={!current.x && !current.y} onPress={() => centre(current.uid)} />
+                <Button title={tr('Centre')} icon="filter-center-focus" variant="ghost" flex disabled={!current.x && !current.y} onPress={() => centre(current.uid)} />
                 <Button
-                  title="Remove"
+                  title={tr('Remove')}
                   icon="remove-circle-outline"
                   variant="ghost"
                   flex
@@ -816,52 +821,54 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
           ) : (
             <>
               <Card style={styles.card}>
-                <CardTitle>Style</CardTitle>
+                <CardTitle>{tr('Style')}</CardTitle>
                 <Segmented fill value={recipe.style} options={STYLES} onChange={(v) => set('style', v)} />
                 <Text style={[styles.hint, { color: colors.mutedForeground }]}>
                   {STYLE_HINT[recipe.style]}
-                  {!inlay && (recipe.symbols.length || recipe.texts.length > 1) ? ' Symbols and other texts are drawn only when inlaid.' : ''}
+                  {!inlay && (recipe.symbols.length || recipe.texts.length > 1) ? ` ${tr('Symbols and other texts are drawn only when inlaid.')}` : ''}
                 </Text>
                 {recipe.style === 'lines' ? (
                   <>
-                    <Text style={[styles.label, { color: colors.foreground, marginTop: spacing.sm }]}>Next row</Text>
+                    <Text style={[styles.label, { color: colors.foreground, marginTop: spacing.sm }]}>{tr('Next row')}</Text>
                     <Segmented fill value={recipe.join} options={JOINS} onChange={(v) => set('join', v)} />
                     <Text style={[styles.hint, { color: colors.mutedForeground }]}>{JOIN_HINT[recipe.join]}</Text>
                   </>
                 ) : (
                   <>
-                    <Text style={[styles.label, { color: colors.foreground, marginTop: spacing.sm }]}>Background</Text>
+                    <Text style={[styles.label, { color: colors.foreground, marginTop: spacing.sm }]}>{tr('Background')}</Text>
                     <Segmented fill value={recipe.host} options={HOSTS} onChange={(v) => set('host', v)} />
                     <Text style={[styles.hint, { color: colors.mutedForeground }]}>{HOST_HINT[recipe.host]}</Text>
                     <View style={[styles.numberHead, { marginTop: spacing.sm }]}>
-                      <Text style={[styles.flex, styles.rowText, { color: colors.foreground }]}>Raked area</Text>
-                      <Text style={[styles.value, { color: colors.mutedForeground }]}>{recipe.rake === 0 ? 'Round the text' : recipe.rake === 100 ? 'Whole table' : `${recipe.rake}%`}</Text>
+                      <Text style={[styles.flex, styles.rowText, { color: colors.foreground }]}>{tr('Raked area')}</Text>
+                      <Text style={[styles.value, { color: colors.mutedForeground }]}>{recipe.rake === 0 ? tr('Round the text') : recipe.rake === 100 ? tr('Whole table') : `${recipe.rake}%`}</Text>
                     </View>
                     <Slider value={recipe.rake} min={0} max={100} step={5} onChange={(v) => set('rake', v)} />
                     <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                      {recipe.host === 'spiral' ? 'From just round the text and symbols' : 'A band across the table round the text'}, up to the whole table. More area takes longer to draw.
+                      {recipe.host === 'spiral'
+                        ? tr('From just round the text and symbols, up to the whole table. More area takes longer to draw.')
+                        : tr('A band across the table round the text, up to the whole table. More area takes longer to draw.')}
                     </Text>
-                    <Text style={[styles.label, { color: colors.foreground, marginTop: spacing.sm }]}>Letters and symbols</Text>
+                    <Text style={[styles.label, { color: colors.foreground, marginTop: spacing.sm }]}>{tr('Letters and symbols')}</Text>
                     <Segmented fill value={recipe.letters} options={LETTERS} onChange={(v) => set('letters', v)} />
                     <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                      {recipe.letters === 'solid' ? 'Letters are raked in straight lines; symbols in lines that follow their shape.' : 'Each outline traced twice.'}
-                      {recipe.texts.every((t) => FONTS[t.font].outline) ? '' : ' Single-line fonts draw each word as one line either way.'}
+                      {recipe.letters === 'solid' ? tr('Letters are raked in straight lines; symbols in lines that follow their shape.') : tr('Each outline traced twice.')}
+                      {recipe.texts.every((t) => FONTS[t.font].outline) ? '' : ` ${tr('Single-line fonts draw each word as one line either way.')}`}
                     </Text>
                   </>
                 )}
                 {frame.round ? (
                   <Text style={[styles.hint, { color: colors.mutedForeground, marginTop: spacing.sm }]}>
                     {size.from === 'set'
-                      ? `Sized for this table: ${size.diameter} mm of sand, a ${size.ball} mm ball.`
+                      ? tr('Sized for this table: {diameter} mm of sand, a {ball} mm ball.', { diameter: size.diameter, ball: size.ball })
                       : size.from === 'model'
-                        ? `Sized for a ${size.label}: ${size.diameter} mm of sand, a ${size.ball} mm ball.`
-                        : `Sized for a ${size.label}: the table hasn’t said which model it is yet.`}{' '}
-                    Change it in Settings › Table size.
+                        ? tr('Sized for a {label}: {diameter} mm of sand, a {ball} mm ball.', { label: size.label, diameter: size.diameter, ball: size.ball })
+                        : tr('Sized for a {label}: the table hasn’t said which model it is yet.', { label: size.label })}{' '}
+                    {tr('Change it in Settings › Table size.')}
                   </Text>
                 ) : null}
               </Card>
               <Card style={styles.card}>
-                <CardTitle>Name</CardTitle>
+                <CardTitle>{tr('Name')}</CardTitle>
                 <TextInput
                   value={name}
                   onChangeText={setName}
@@ -871,7 +878,7 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
                   autoCorrect={false}
                   clearButtonMode="while-editing"
                   returnKeyType="done"
-                  accessibilityLabel="Pattern name"
+                  accessibilityLabel={tr('Pattern name')}
                   style={[
                     styles.input,
                     {
@@ -881,7 +888,7 @@ function Body({ recipe, setRecipe, frame, size, designs, missing, capHeight, dra
                     },
                   ]}
                 />
-                {fileStem !== (name.trim() || suggested) ? <Text style={[styles.hint, { color: colors.mutedForeground }]}>Saves as “{fileStem}”.</Text> : null}
+                {fileStem !== (name.trim() || suggested) ? <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tr('Saves as “{fileStem}”.', { fileStem })}</Text> : null}
               </Card>
             </>
           )}
@@ -914,8 +921,8 @@ function PreviewPage({ recipe, frame, size, width }: { recipe: Recipe; frame: Fr
             fill
             value={mode}
             options={[
-              { value: 'path', label: 'Path' },
-              { value: 'sand', label: 'Sand' },
+              { value: 'path', label: tr('Path') },
+              { value: 'sand', label: tr('Sand') },
             ]}
             onChange={setMode}
           />
@@ -931,17 +938,17 @@ function PreviewPage({ recipe, frame, size, width }: { recipe: Recipe; frame: Fr
           }}
         >
           <ActivityIndicator color={colors.mutedForeground} />
-          <Text style={[styles.status, { color: colors.mutedForeground }]}>Laying out the pattern…</Text>
+          <Text style={[styles.status, { color: colors.mutedForeground }]}>{tr('Laying out the pattern…')}</Text>
         </View>
       ) : !layout ? (
-        <Text style={[styles.status, { color: colors.mutedForeground }]}>There’s nothing to draw yet.</Text>
+        <Text style={[styles.status, { color: colors.mutedForeground }]}>{tr('There’s nothing to draw yet.')}</Text>
       ) : mode === 'sand' && canSand ? (
         <SandPreview layout={layout} diameter={size.diameter} width={width} />
       ) : (
         <>
           <Drawing ink={shown?.ink ?? null} faint={shown?.faint} round={frame.round} travel={travel} width={width} />
           <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: 'center' }]}>
-            The ball’s path: the letters and symbols in ink, the raking faint under them.{canSand ? ' Sand simulates how it looks drawn.' : ''}
+            {tr('The ball’s path: the letters and symbols in ink, the raking faint under them.')}{canSand ? ` ${tr('Sand simulates how it looks drawn.')}` : ''}
           </Text>
         </>
       )}
@@ -967,13 +974,13 @@ function SandPreview({ layout, diameter, width }: { layout: Layout; diameter: nu
   useEffect(() => ref.current?.play(), [])
   const busy = state.phase === 'loading' || state.phase === 'clearing'
   const line = failed
-    ? `The sand preview can’t run here: ${failed}`
+    ? tr('The sand preview can’t run here: {failed}', { failed })
     : state.phase === 'loading'
-      ? 'Loading the sand…'
+      ? tr('Loading the sand…')
       : state.phase === 'clearing'
-        ? 'Clearing the table first…'
+        ? tr('Clearing the table first…')
         : state.phase === 'simulating'
-          ? `Simulating the sand… ${Math.round(state.f * 100)}%`
+          ? `${tr('Simulating the sand…')} ${Math.round(state.f * 100)}%`
           : `${Math.round(state.f * 100)}%`
   return (
     <View style={styles.sandPage}>
@@ -994,17 +1001,17 @@ function SandPreview({ layout, diameter, width }: { layout: Layout; diameter: nu
       {failed ? null : (
         <View style={[styles.buttonRow, { alignSelf: 'stretch' }]}>
           <Button
-            title={state.playing ? 'Pause' : state.f >= 1 ? 'Play again' : 'Play'}
+            title={state.playing ? tr('Pause') : state.f >= 1 ? tr('Play again') : tr('Play')}
             icon={state.playing ? 'pause' : 'play-arrow'}
             variant="secondary"
             flex
             disabled={busy}
             onPress={() => (state.playing ? ref.current?.pause() : (state.f >= 1 && ref.current?.seek(0), ref.current?.play()))}
           />
-          <Button title="Finished sand" icon="skip-next" variant="secondary" flex disabled={busy || state.f >= 1} onPress={() => ref.current?.seek(1)} />
+          <Button title={tr('Finished sand')} icon="skip-next" variant="secondary" flex disabled={busy || state.f >= 1} onPress={() => ref.current?.seek(1)} />
         </View>
       )}
-      <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: 'center' }]}>Simulated on this table’s size, after its clear. Nothing is sent to the table.</Text>
+      <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: 'center' }]}>{tr('Simulated on this table’s size, after its clear. Nothing is sent to the table.')}</Text>
     </View>
   )
 }
@@ -1028,7 +1035,7 @@ function SymbolIcon({ ch, size, color }: { ch: string; size: number; color?: str
     return out
   }, [ch, size])
   return (
-    <Svg width={size} height={size} accessibilityLabel={SYMBOLS[ch]?.label}>
+    <Svg width={size} height={size} accessibilityLabel={tr(SYMBOLS[ch]?.label ?? '')}>
       <Path d={d} fill={color ?? colors.foreground} fillRule="evenodd" />
     </Svg>
   )
@@ -1073,7 +1080,7 @@ function FontTile({ id, on, onPress }: { id: FontId; on: boolean; onPress: () =>
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${label} font`}
+      accessibilityLabel={tr('{label} font', { label })}
       accessibilityState={{ selected: on }}
       style={({ pressed }) => [
         styles.tile,

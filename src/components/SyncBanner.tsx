@@ -6,6 +6,7 @@ import { useTheme } from '../stores/useTheme'
 import { backgroundLine, stageLabel, useHubSync } from '../lib/patternHub'
 import type { TabParamList } from '../navigation'
 import { spacing, font, radius } from '../theme'
+import { tr } from '../i18n'
 
 /**
  * A Pattern Hub sync's progress on every screen while it runs (Screen renders it;
@@ -19,12 +20,12 @@ export function SyncBanner(): React.ReactElement | null {
   if (!progress) return null
   const pct = Math.round(progress.fraction * 100)
   const bg = progress.since != null
-  const line = bg ? backgroundLine(progress) : `${stageLabel(progress.stage)} ${progress.index} of ${progress.total} · ${progress.title}`
+  const line = bg ? backgroundLine(progress) : tr('{stage} {index} of {total} · {title}', { stage: stageLabel(progress.stage), index: progress.index, total: progress.total, title: progress.title })
   return (
     <Pressable
       onPress={() => navigation.navigate('Browse', { tab: 'hub' })}
       accessibilityRole="button"
-      accessibilityLabel={`${line}${bg ? '' : `, ${pct}%`}. Open Pattern Hub`}
+      accessibilityLabel={`${line}${bg ? '' : `, ${pct}%`}. ${tr('Open Pattern Hub')}`}
       style={({ pressed }) => [styles.banner, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
     >
       <MaterialIcons name={progress.stage === 'phone' ? 'download' : 'cloud-upload'} size={18} color={colors.mutedForeground} />
@@ -34,7 +35,7 @@ export function SyncBanner(): React.ReactElement | null {
         </Text>
         {receiving ? (
           <Text numberOfLines={2} style={{ color: colors.mutedForeground, fontSize: font.size.xs }}>
-            The table can’t do anything else until this is done.
+            {tr('The table can’t do anything else until this is done.')}
           </Text>
         ) : null}
         {bg ? null : (

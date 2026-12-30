@@ -8,6 +8,7 @@ import { useHubSync } from '../lib/patternHub'
 import { useBranding, brandName } from '../stores/useBranding'
 import { Sheet } from './Sheet'
 import { spacing, font, radius } from '../theme'
+import { tr } from '../i18n'
 
 const defaultLogo = require('../../assets/dw-logo.png')
 
@@ -38,7 +39,7 @@ export function TablePill(): React.JSX.Element {
         disabled={!multiTable}
         hitSlop={8}
         accessibilityRole={multiTable ? 'button' : 'text'}
-        accessibilityLabel={`${active?.name ?? brandName(brand)}, ${receiving ? 'receiving patterns' : connected ? 'connected' : 'offline'}${multiTable ? '. Switch table' : ''}`}
+        accessibilityLabel={`${active?.name ?? brandName(brand)}, ${receiving ? tr('receiving patterns') : connected ? tr('connected') : tr('offline')}${multiTable ? `. ${tr('Switch table')}` : ''}`}
         style={({ pressed }) => [styles.tableChip, { opacity: pressed && multiTable ? 0.6 : 1 }]}
       >
         <View style={[styles.dot, { backgroundColor: receiving ? colors.live : connected ? colors.success : colors.destructive }]} />
@@ -46,7 +47,7 @@ export function TablePill(): React.JSX.Element {
         {multiTable ? <MaterialIcons name="expand-more" size={18} color={colors.mutedForeground} /> : null}
       </Pressable>
 
-      <Sheet visible={open} onClose={() => setOpen(false)} title="Switch table">
+      <Sheet visible={open} onClose={() => setOpen(false)} title={tr('Switch table')}>
         <ScrollView contentContainerStyle={styles.switchList}>
           {boards.map((b) => {
             const on = b.id === activeId

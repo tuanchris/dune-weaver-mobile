@@ -10,6 +10,7 @@
 
 import { board, type WifiWriteResult } from '../api/board'
 import { useStatus } from '../stores/useStatus'
+import { tr } from '../i18n'
 
 export type WifiSetupStage = 'saving' | 'rebooting'
 
@@ -45,7 +46,7 @@ async function writeWithBusyRetry(post: () => Promise<WifiWriteResult>): Promise
     }
     if (r.status !== 'busy') return r
     if (Date.now() > deadline) {
-      throw new Error('The table is busy — stop the current pattern and try again')
+      throw new Error(tr('The table is busy — stop the current pattern and try again'))
     }
     await sleep(BUSY_POLL_MS)
   }
@@ -67,7 +68,7 @@ export async function connectTableToWifi(
 ): Promise<'connected' | 'moved'> {
   onStage('saving')
   const r = await writeWithBusyRetry(() => board.wifiSave(base, ssid, password))
-  if (r.status === 'error') throw new Error(r.message || 'The table rejected those credentials')
+  if (r.status === 'error') throw new Error(r.message || tr('The table rejected those credentials'))
   if (!r.reboot) return 'connected' // demo table applies live
 
   // The table reboots into STA>AP. Suspend the 1s poller for the outage and
@@ -102,6 +103,6 @@ export async function connectTableToWifi(
  */
 export async function switchTableToStandalone(base: string): Promise<{ reboot: boolean }> {
   const r = await writeWithBusyRetry(() => board.wifiStandalone(base))
-  if (r.status === 'error') throw new Error(r.message || 'Could not switch to standalone mode')
+  if (r.status === 'error') throw new Error(r.message || tr('Could not switch to standalone mode'))
   return { reboot: r.reboot }
 }

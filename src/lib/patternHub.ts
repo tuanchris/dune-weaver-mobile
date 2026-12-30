@@ -20,6 +20,7 @@ import { updateTableManifest } from './tableManifest'
 import { NotMemberError, SignedOutError, hubFetch, useHubAccount } from './hubAuth'
 import { hubTableFor, roundSize, sandTable, type HubTable, type SandTable } from './tableSize'
 import { useIsRect } from '../components/RectTable'
+import { tr, trn } from '../i18n'
 
 /**
  * The Pattern Hub (duneweaver.com/patterns, dune-weaver-website's
@@ -108,9 +109,9 @@ const useLaunch = create<{ patterns: HubPattern[] | null }>(() => ({ patterns: n
  */
 export async function fetchHubCatalog(): Promise<{ patterns: HubPattern[]; launched: boolean }> {
   const res = await fetch(`${HUB}catalog.json`)
-  if (!res.ok) throw new Error(`The Pattern Hub answered HTTP ${res.status}`)
+  if (!res.ok) throw new Error(tr('The Pattern Hub answered HTTP {status}', { status: res.status }))
   const data = (await res.json()) as { launched?: unknown; patterns?: CatalogEntry[] }
-  if (!Array.isArray(data.patterns)) throw new Error('The Pattern Hub sent an unreadable catalog')
+  if (!Array.isArray(data.patterns)) throw new Error(tr('The Pattern Hub sent an unreadable catalog'))
   const starter = (p: { license?: string }) => p.license === STARTER_LICENSE
   data.patterns = [...data.patterns.filter((p) => !starter(p)), ...data.patterns.filter(starter)]
   const launched = data.launched === true
@@ -325,7 +326,7 @@ export function useHubVisible(): boolean {
 
 async function download(url: string): Promise<Uint8Array> {
   const res = await binaryFetch(url)
-  if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`)
+  if (!res.ok) throw new Error(tr('Download failed (HTTP {status})', { status: res.status }))
   return new Uint8Array(await res.arrayBuffer())
 }
 
@@ -347,8 +348,8 @@ async function downloadThr(p: HubPattern): Promise<Uint8Array> {
   const url = res.ok && body && typeof body === 'object' && 'url' in body ? body.url : null
   if (typeof url !== 'string') {
     // The site says why ("Pattern not found"): keep it, it isn't the connection.
-    const why = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : 'Download failed'
-    throw new Error(`${why} (HTTP ${res.status})`)
+    const why = body && typeof body === 'object' && 'error' in body && typeof body.error === 'string' ? body.error : tr('Download failed')
+    throw new Error(tr('{why} (HTTP {status})', { why, status: res.status }))
   }
   return download(url)
 }
@@ -421,11 +422,12 @@ export const useHubSync = create<{
 /** "Sending 12 patterns to the table · started 8 min ago": a `since` batch's line. */
 export function backgroundLine(p: HubProgress): string {
   const m = Math.round((Date.now() - (p.since ?? Date.now())) / 60000)
-  return `Sending ${p.total} pattern${p.total === 1 ? '' : 's'} to the table · ${m < 1 ? 'started just now' : `started ${m} min ago`}`
+  const sending = trn(p.total, 'Sending {n} pattern to the table', 'Sending {n} patterns to the table')
+  return `${sending} · ${m < 1 ? tr('started just now') : tr('started {m} min ago', { m })}`
 }
 
 export const stageLabel = (stage: HubProgress['stage']): string =>
-  stage === 'phone' ? 'Downloading' : stage === 'prepare' ? 'Preparing' : 'Sending to the table'
+  stage === 'phone' ? tr('Downloading') : stage === 'prepare' ? tr('Preparing') : tr('Sending to the table')
 
 export interface HubSyncResult {
   toPhone: number
@@ -678,13 +680,13 @@ async function runSync(patterns: HubPattern[], opts: SyncOpts): Promise<HubSyncR
   // A sync to the table holds Android's foreground service (lib/syncService.ts), whose
   // notification follows the progress; the auto-download (phone only) doesn't.
   if (opts.base) {
-    await startSyncService(`Syncing ${patterns.length} patterns`)
+    await startSyncService(trn(patterns.length, 'Syncing {n} patterns', 'Syncing {n} patterns'))
     const report = opts.onProgress
     opts = {
       ...opts,
       onProgress: (p) => {
         report(p)
-        updateSyncService(`${stageLabel(p.stage)} ${p.index} of ${p.total} · ${p.title}`, p.fraction)
+        updateSyncService(tr('{stage} {index} of {total} · {title}', { stage: stageLabel(p.stage), index: p.index, total: p.total, title: p.title }), p.fraction)
       },
     }
   }
@@ -791,8 +793,8 @@ async function autoSync(force: boolean): Promise<void> {
     const still = staleHubFiles(all, lib.patterns).phone
     const updated = updates.filter((v) => !still.has(v.name)).length
     const added = r.toPhone - updated
-    if (added > 0) toast.info(`Downloaded ${added} new pattern${added === 1 ? '' : 's'} from the Pattern Hub`)
-    if (updated) toast.info(`Updated ${updated} pattern${updated === 1 ? '' : 's'} from the Pattern Hub`)
+    if (added > 0) toast.info(trn(added, 'Downloaded {n} new pattern from the Pattern Hub', 'Downloaded {n} new patterns from the Pattern Hub'))
+    if (updated) toast.info(trn(updated, 'Updated {n} pattern from the Pattern Hub', 'Updated {n} patterns from the Pattern Hub'))
     if (r.failed.length) log.warn('hub', `Auto-download: ${r.failed.length} didn't download`)
     if (r.error) log.warn('hub', `Auto-download: ${r.error instanceof Error ? r.error.message : String(r.error)}`)
   } catch (e) {

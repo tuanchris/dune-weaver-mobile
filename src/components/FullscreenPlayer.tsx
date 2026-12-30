@@ -6,6 +6,7 @@ import { useTheme } from '../stores/useTheme'
 import { font, spacing } from '../theme'
 import { IconButton } from './ui'
 import { useAspect } from './RectTable'
+import { tr } from '../i18n'
 
 /**
  * A rectangular table's drawing, full screen and sideways: a wide pattern gets
@@ -82,7 +83,7 @@ export function FullscreenPlayer({
             ]}
           >
             <View style={[styles.header, { width: frameW, minHeight: ROW }]}>
-              <IconButton icon="close" label="Close full screen" onPress={onClose} />
+              <IconButton icon="close" label={tr('Close full screen')} onPress={onClose} />
               <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>{title}</Text>
               <View style={{ width: 32 }} />
             </View>

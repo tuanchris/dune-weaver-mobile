@@ -28,6 +28,7 @@ import { parseSlots } from '../lib/quietSlots'
 import { SCROLL_BOTTOM_PAD } from '../lib/layout'
 import type { SettingsNav, SettingsStackParamList } from '../navigation'
 import { radius, spacing, font } from '../theme'
+import { LANGUAGES, languageLabel, tr, trn, useLang } from '../i18n'
 
 type Icon = keyof typeof MaterialIcons.glyphMap
 
@@ -49,17 +50,17 @@ function summarize(base: string, s: Record<string, string>): TableValues {
   const slots = parseSlots(s['Sands/Slots'] ?? '')
   return {
     base,
-    playback: autostart ? `Auto-play · ${autostart}` : 'Auto-play off',
+    playback: autostart ? tr('Auto-play · {playlist}', { playlist: autostart }) : tr('Auto-play off'),
     stillSands: !on(s['Sands/Enabled'])
-      ? 'Off'
+      ? tr('Off')
       : slots.length === 1 ? `${slots[0].start}–${slots[0].end}`
-      : slots.length > 1 ? `${slots.length} periods`
-      : 'On',
-    homing: (s['Sand/HomingMode'] ?? 'sensor').toLowerCase() === 'crash' ? 'Crash' : 'Sensor',
+      : slots.length > 1 ? tr('{n} periods', { n: slots.length })
+      : tr('On'),
+    homing: (s['Sand/HomingMode'] ?? 'sensor').toLowerCase() === 'crash' ? tr('Crash') : tr('Sensor'),
     homeOnBoot: s['Sand/HomeOnBoot'] != null ? on(s['Sand/HomeOnBoot']) : undefined,
     ledStrip: s['LED/Count'] == null
       ? undefined
-      : [`${s['LED/Count']} LEDs`, s['LED/Order']?.toUpperCase(), s['LED/PinActive'] && `GPIO ${s['LED/PinActive']}`].filter(Boolean).join(' · '),
+      : [tr('{n} LEDs', { n: s['LED/Count'] }), s['LED/Order']?.toUpperCase(), s['LED/PinActive'] && `GPIO ${s['LED/PinActive']}`].filter(Boolean).join(' · '),
   }
 }
 
@@ -70,6 +71,7 @@ export function SettingsScreen(): React.JSX.Element {
   const base = getActiveBase()
   const active = boards.find((b) => b.id === activeId) ?? null
   const rect = useIsRect()
+  const lang = useLang((l) => l.lang)
 
   const [name, setName] = useState('')
   const [host, setHost] = useState('')
@@ -151,7 +153,7 @@ export function SettingsScreen(): React.JSX.Element {
 
   const addDiscovered = (t: DiscoveredTable) => {
     if (knownBases.has(t.base)) {
-      toast.error('Already added')
+      toast.error(tr('Already added'))
       return
     }
     // Same table, new DHCP address? Prefer the hardware MAC (from the mDNS TXT
@@ -166,39 +168,43 @@ export function SettingsScreen(): React.JSX.Element {
     )
     if (moved) {
       updateBase(moved.id, t.base, t.name, t.mac)
-      toast.success(`${moved.name} updated to ${t.address}`)
+      toast.success(tr('{name} updated to {address}', { name: moved.name, address: t.address }))
       return
     }
     addBoard(t.name, t.base, t.name, t.mac)
-    toast.success(`Added ${t.name}`)
+    toast.success(tr('Added {name}', { name: t.name }))
   }
 
   // removeBoard drops the entry (and its password); the collected table log is
   // keyed by board id, so a re-add starts a fresh one.
   const confirmRemove = (b: Board) =>
     Alert.alert(
-      `Remove “${b.name}”?`,
-      `This phone forgets the table${b.key ? ' and its saved API password' : ''}, along with the table logs it collected. Nothing on the table changes, and you can add it again any time.${boards.length === 1 ? ' This is your only table, so the app returns to the welcome screen.' : ''}`,
+      tr('Remove “{name}”?', { name: b.name }),
+      `${
+        b.key
+          ? tr('This phone forgets the table and its saved API password, along with the table logs it collected. Nothing on the table changes, and you can add it again any time.')
+          : tr('This phone forgets the table, along with the table logs it collected. Nothing on the table changes, and you can add it again any time.')
+      }${boards.length === 1 ? ` ${tr('This is your only table, so the app returns to the welcome screen.')}` : ''}`,
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Remove', style: 'destructive', onPress: () => removeBoard(b.id) },
+        { text: tr('Cancel'), style: 'cancel' },
+        { text: tr('Remove'), style: 'destructive', onPress: () => removeBoard(b.id) },
       ]
     )
 
   const add = async () => {
     if (!host.trim()) {
-      toast.error('Enter an IP or hostname')
+      toast.error(tr('Enter an IP or hostname'))
       return
     }
     setTesting(true)
     try {
       const ok = await testBoard(normalizeBase(host))
       if (!ok) {
-        toast.error('Could not reach that table')
+        toast.error(tr('Could not reach that table'))
         return
       }
       addBoard(name, host)
-      toast.success('Table added')
+      toast.success(tr('Table added'))
       setName('')
       setHost('')
       setShowAdd(false)
@@ -208,13 +214,13 @@ export function SettingsScreen(): React.JSX.Element {
   }
 
   return (
-    <Screen title="Settings">
+    <Screen title={tr('Settings')}>
       <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: spacing.lg, paddingBottom: SCROLL_BOTTOM_PAD, gap: spacing.xl }}>
         <View style={styles.group}>
-          <SectionHeader title="Tables" />
+          <SectionHeader title={tr('Tables')} />
           <Card>
             {boards.length === 0 ? (
-              <Text style={{ color: colors.mutedForeground, marginBottom: spacing.md }}>No tables yet. Add one below.</Text>
+              <Text style={{ color: colors.mutedForeground, marginBottom: spacing.md }}>{tr('No tables yet. Add one below.')}</Text>
             ) : (
               boards.map((b) => {
                 const active = b.id === activeId
@@ -266,7 +272,7 @@ export function SettingsScreen(): React.JSX.Element {
             {discoveryAvailable ? (
               <View style={styles.discover}>
                 <Button
-                  title={scanning ? 'Scanning…' : 'Find tables on Wi-Fi'}
+                  title={scanning ? tr('Scanning…') : tr('Find tables on Wi-Fi')}
                   icon={scanning ? undefined : 'wifi-find'}
                   variant="secondary"
                   loading={scanning && found.length === 0}
@@ -287,11 +293,11 @@ export function SettingsScreen(): React.JSX.Element {
                   </Pressable>
                 ))}
                 {scanning && found.length > 0 ? (
-                  <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, textAlign: 'center' }}>Still scanning…</Text>
+                  <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, textAlign: 'center' }}>{tr('Still scanning…')}</Text>
                 ) : null}
                 {!scanning && found.length === 0 ? (
                   <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, textAlign: 'center' }}>
-                    Tip: the phone and table must be on the same Wi-Fi.
+                    {tr('Tip: the phone and table must be on the same Wi-Fi.')}
                   </Text>
                 ) : null}
               </View>
@@ -307,62 +313,63 @@ export function SettingsScreen(): React.JSX.Element {
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="url"
-                  placeholder="IP or host (e.g. 192.168.68.160)"
+                  placeholder={tr('IP or host (e.g. 192.168.68.160)')}
                   placeholderTextColor={colors.mutedForeground}
                   style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground }]}
                 />
                 <TextInput
                   value={name}
                   onChangeText={setName}
-                  placeholder="Name (optional)"
+                  placeholder={tr('Name (optional)')}
                   placeholderTextColor={colors.mutedForeground}
                   style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground }]}
                 />
-                <Button title="Test & add table" icon="add" loading={testing} onPress={add} />
+                <Button title={tr('Test & add table')} icon="add" loading={testing} onPress={add} />
               </View>
             ) : (
-              <Button title="Add by IP address" icon="add" variant="ghost" onPress={() => setShowAdd(true)} style={{ marginTop: spacing.sm }} />
+              <Button title={tr('Add by IP address')} icon="add" variant="ghost" onPress={() => setShowAdd(true)} style={{ marginTop: spacing.sm }} />
             )}
           </Card>
         </View>
 
         {base && active ? (
           <View style={styles.group}>
-            <SectionHeader title={active.name} note={locked ? 'Locked while drawing' : undefined} />
+            <SectionHeader title={active.name} note={locked ? tr('Locked while drawing') : undefined} />
             <Section>
-              <NavRow icon="play-circle-outline" label="Playback" value={tv?.playback} onPress={() => go('Playback')} />
+              <NavRow icon="play-circle-outline" label={tr('Playback')} value={tv?.playback} onPress={() => go('Playback')} />
               <NavRow icon="bedtime" label="Still Sands" value={tv?.stillSands} onPress={() => go('StillSands')} />
               {/* Round tables get homing mode/offset + boot + sensor config; rectangular tables get boot + sensor config. */}
               <NavRow
                 icon="my-location"
-                label="Homing"
-                value={rect ? (tv?.homeOnBoot != null ? (tv.homeOnBoot ? 'Home on start' : 'Manual') : undefined) : tv?.homing}
+                label={tr('Homing')}
+                value={rect ? (tv?.homeOnBoot != null ? (tv.homeOnBoot ? tr('Home on start') : tr('Manual')) : undefined) : tv?.homing}
                 onPress={() => go('Homing')}
               />
               {/* A round table's size, for Create (lib/tableSize.ts); a rectangle reports its travel. */}
-              {rect ? null : <NavRow icon="straighten" label="Table size" value={roundSize(active).label} onPress={() => go('TableSize')} />}
+              {rect ? null : <NavRow icon="straighten" label={tr('Table size')} value={roundSize(active).label} onPress={() => go('TableSize')} />}
               {/* Only tables with an LED strip (firmware with $LED/Count) report one. */}
               {tv?.ledStrip ? (
-                <NavRow icon="lightbulb-outline" label="LED strip" value={tv.ledStrip} onPress={() => go('LedStrip')} />
+                <NavRow icon="lightbulb-outline" label={tr('LED strip')} value={tv.ledStrip} onPress={() => go('LedStrip')} />
               ) : null}
-              <NavRow icon="wifi" label="Wi-Fi" onPress={() => go('Wifi')} />
+              <NavRow icon="wifi" label={tr('Wi-Fi')} onPress={() => go('Wifi')} />
               {/* The demo table has no lock to manage. */}
               {isDemoBase(base) ? null : (
-                <NavRow icon="lock-outline" label="Password" value={active.key ? 'On' : undefined} onPress={() => go('Password')} />
+                <NavRow icon="lock-outline" label={tr('Password')} value={active.key ? tr('On') : undefined} onPress={() => go('Password')} />
               )}
-              <NavRow icon="memory" label="Firmware" value={fwNew ? 'Update available' : tableFw ?? undefined} badge={fwNew} onPress={() => go('Firmware')} />
+              <NavRow icon="memory" label={tr('Firmware')} value={fwNew ? tr('Update available') : tableFw ?? undefined} badge={fwNew} onPress={() => go('Firmware')} />
             </Section>
           </View>
         ) : null}
 
         <View style={styles.group}>
-          <SectionHeader title="On this phone" />
+          <SectionHeader title={tr('On this phone')} />
           <Section>
-            <NavRow icon="account-circle" label="duneweaver.com" value={email ?? (hubSignedOut ? 'Signed out' : 'Signed in')} onPress={() => go('Account')} />
-            <NavRow icon="grid-view" label="Patterns" value={previewCount > 0 ? `${previewCount} previews` : undefined} onPress={() => go('Patterns')} />
-            <NavRow icon="palette" label="Branding" value={brandName(brand)} onPress={() => go('Branding')} />
-            <NavRow icon="receipt-long" label="Diagnostics" onPress={() => go('Diagnostics')} />
-            <NavRow icon="info-outline" label="About" value={appNew ? 'Update available' : `v${APP_VERSION}`} badge={appNew} onPress={() => go('About')} />
+            <NavRow icon="account-circle" label="duneweaver.com" value={email ?? (hubSignedOut ? tr('Signed out') : tr('Signed in'))} onPress={() => go('Account')} />
+            <NavRow icon="grid-view" label={tr('Patterns')} value={previewCount > 0 ? trn(previewCount, '{n} previews', '{n} previews') : undefined} onPress={() => go('Patterns')} />
+            <NavRow icon="palette" label={tr('Branding')} value={brandName(brand)} onPress={() => go('Branding')} />
+            <NavRow icon="translate" label={languageLabel()} value={LANGUAGES.find((l) => l.value === lang)?.label} onPress={() => go('Language')} />
+            <NavRow icon="receipt-long" label={tr('Diagnostics')} onPress={() => go('Diagnostics')} />
+            <NavRow icon="info-outline" label={tr('About')} value={appNew ? tr('Update available') : `v${APP_VERSION}`} badge={appNew} onPress={() => go('About')} />
           </Section>
         </View>
       </ScrollView>

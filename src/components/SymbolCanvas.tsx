@@ -14,6 +14,7 @@ import type { Frame, Placed, TextPlace, XY } from '../lib/sandText/index.mjs'
 import { useScrollLock } from '../stores/useScrollLock'
 import { useTheme } from '../stores/useTheme'
 import { rectToScreen } from './RectTable'
+import { tr } from '../i18n'
 
 export type Sym = Placed & { uid: number }
 
@@ -378,7 +379,7 @@ export function SymbolCanvas({ frame, width, pattern, symbols, texts, selected, 
   })()
 
   return (
-    <View style={{ width, height: map.height }} {...pan.panHandlers} accessibilityLabel="The table. Tap a text or a symbol to select it; drag to move it, pinch and twist to resize and turn it.">
+    <View style={{ width, height: map.height }} {...pan.panHandlers} accessibilityLabel={tr('The table. Tap a text or a symbol to select it; drag to move it, pinch and twist to resize and turn it.')}>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         {pattern}
       </View>

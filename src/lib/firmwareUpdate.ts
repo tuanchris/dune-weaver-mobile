@@ -18,13 +18,14 @@ import { fetch as binaryFetch } from 'expo/fetch'
 import { board } from '../api/board'
 import { useStatus } from '../stores/useStatus'
 import { firmwareUrlFor, type BoardMcu, type FirmwareRelease } from './updates'
+import { tr } from '../i18n'
 
 export type FwUpdateStage = 'download' | 'flash' | 'reboot'
 
 export const FW_STAGE_LABELS: Record<FwUpdateStage, string> = {
-  download: 'Downloading…',
-  flash: 'Installing…',
-  reboot: 'Restarting table…',
+  get download() { return tr('Downloading…') },
+  get flash() { return tr('Installing…') },
+  get reboot() { return tr('Restarting table…') },
 }
 
 /** How long we wait for the board to rejoin Wi-Fi after the reboot (it
@@ -54,10 +55,10 @@ export async function runFirmwareUpdate(
   // anything that isn't the new contract as "can't update from the app".
   const probe = await board.updateProbe(base)
   if (probe?.status === 'busy') {
-    throw new Error('The table is busy — stop the current pattern first')
+    throw new Error(tr('The table is busy — stop the current pattern first'))
   }
   if (probe?.status !== 'ready') {
-    throw new Error('This firmware is too old for in-app updates — update it once via the web installer')
+    throw new Error(tr('This firmware is too old for in-app updates — update it once via the web installer'))
   }
 
   // The probe is the freshest word on the board's MCU; live status is the
@@ -65,19 +66,19 @@ export async function runFirmwareUpdate(
   const mcu = forceMcu ?? probe.mcu ?? useStatus.getState().status?.mcu ?? null
   const firmwareUrl = firmwareUrlFor(release, mcu)
   if (!firmwareUrl) {
-    throw new Error(`${release.version} has no image for this table's board (${mcu}) — pick a newer version`)
+    throw new Error(tr('{version} has no image for this table\'s board ({mcu}) — pick a newer version', { version: release.version, mcu }))
   }
 
   onStage('download')
   const res = await binaryFetch(firmwareUrl)
-  if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`)
+  if (!res.ok) throw new Error(tr('Download failed (HTTP {status})', { status: res.status }))
   const image = new Uint8Array(await res.arrayBuffer())
   // ESP32 app images start with the 0xE9 magic byte — catch a truncated or
   // wrong download before it ever reaches the board. (Same magic on the S3,
   // so this can NOT catch a wrong-MCU image — only the board's chip-ID check
   // at the end of the flash does.)
   if (image.length < 100_000 || image[0] !== 0xe9) {
-    throw new Error('Downloaded firmware image looks invalid')
+    throw new Error(tr('Downloaded firmware image looks invalid'))
   }
 
   // Suspend the status poller while flashing + rebooting, and keep the screen
@@ -90,15 +91,15 @@ export async function runFirmwareUpdate(
     const result = await board.uploadFirmware(base, image)
     if (result.status !== 'ok') {
       if (result.status === 'busy') {
-        throw new Error('The table is busy — stop the current pattern first')
+        throw new Error(tr('The table is busy — stop the current pattern first'))
       }
       // A rejection at the END of the flash on a picked/guessed MCU is the
       // wrong-image signature (the board's chip-ID check is the only thing
       // that catches it) — say so when the other choice exists.
       if ((forceMcu || !probe.mcu) && release.images.esp32s3) {
-        throw new Error('The table rejected the update — if you picked the wrong board type, try again with the other one')
+        throw new Error(tr('The table rejected the update — if you picked the wrong board type, try again with the other one'))
       }
-      throw new Error('The table rejected the update')
+      throw new Error(tr('The table rejected the update'))
     }
 
     // Board reboots ~1s after "ok"; give it a head start, then poll until the
@@ -112,7 +113,7 @@ export async function runFirmwareUpdate(
         return raw.fw ?? ''
       } catch {
         if (Date.now() > deadline) {
-          throw new Error('Update sent, but the table has not come back online — check it in a minute')
+          throw new Error(tr('Update sent, but the table has not come back online — check it in a minute'))
         }
         await sleep(REBOOT_POLL_MS)
       }

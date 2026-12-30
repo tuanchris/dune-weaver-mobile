@@ -10,16 +10,17 @@ import { useStatus } from '../../stores/useStatus'
 import { Button, Card, Select } from '../../components/ui'
 import { SettingsPage, useActiveBase } from './SettingsPage'
 import { radius, spacing, font } from '../../theme'
+import { tr } from '../../i18n'
 
 // The wire orders worth offering: all 6 RGB ones, and the RGBW ones with W last
 // (where every common RGBW strip puts it). The firmware accepts all 30 —
 // W in any slot — so a value set elsewhere is still listed as-is below.
 const ORDERS = ['GRB', 'RGB', 'BRG', 'RBG', 'GBR', 'BGR', 'GRBW', 'RGBW', 'BRGW', 'RBGW', 'GBRW', 'BGRW']
 const ORDER_NOTE: Record<string, string> = {
-  GRB: 'GRB · most strips (WS2812B)',
+  get GRB() { return tr('GRB · most strips (WS2812B)') },
   GRBW: 'GRBW · SK6812 RGBW',
 }
-const orderLabel = (o: string) => ORDER_NOTE[o] ?? (o.length === 4 ? `${o} · RGBW strip` : o)
+const orderLabel = (o: string) => ORDER_NOTE[o] ?? (o.length === 4 ? tr('{order} · RGBW strip', { order: o }) : o)
 
 /** The data pin $LED/Pin offers (firmware ≥ v0.3.3): -1 = config.yaml's data_pin,
  * `active` = the GPIO driving the strip since boot, `choices` = what the board accepts. */
@@ -31,7 +32,7 @@ interface PinInfo { pin: number; config: number; active: number; choices: number
 export function LedStripSettings(): React.JSX.Element {
   const base = useActiveBase()
   return (
-    <SettingsPage title="LED strip" table gated>
+    <SettingsPage title={tr('LED strip')} table gated>
       {base ? <StripCard base={base} /> : null}
     </SettingsPage>
   )
@@ -110,19 +111,19 @@ function StripCard({ base }: { base: string }): React.JSX.Element {
     })
   }
   const restart = () =>
-    Alert.alert('Restart table?', `${stopFirstWarning(useStatus.getState().status)}The strip moves to its new pin as the table starts. It takes about 30 seconds to rejoin Wi-Fi.`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(tr('Restart table?'), tr('{status}The strip moves to its new pin as the table starts. It takes about 30 seconds to rejoin Wi-Fi.', { status: stopFirstWarning(useStatus.getState().status) }), [
+      { text: tr('Cancel'), style: 'cancel' },
       {
-        text: 'Restart',
+        text: tr('Restart'),
         style: 'destructive',
-        onPress: () => act(async () => { await stopAndSettle(base); await board.reboot(base) }, 'Restarting…', 'restart the table'),
+        onPress: () => act(async () => { await stopAndSettle(base); await board.reboot(base) }, tr('Restarting…'), 'restart the table'),
       },
     ])
 
   // The config's pin is "Default" (-1), whether it was picked as -1 or by number.
   const pinValue = pin ? (pin.pin < 0 || pin.pin === pin.config ? '-1' : String(pin.pin)) : '-1'
   const pinOptions = pin ? [
-    { value: '-1', label: `GPIO ${pin.config} · default` },
+    { value: '-1', label: tr('GPIO {config} · default', { config: pin.config }) },
     ...pin.choices.filter((g) => g !== pin.config).map((g) => ({ value: String(g), label: `GPIO ${g}` })),
   ] : []
   const pinWanted = pin ? (pinValue === '-1' ? pin.config : pin.pin) : 0
@@ -132,31 +133,31 @@ function StripCard({ base }: { base: string }): React.JSX.Element {
 
   return (
     <Card>
-      <Text style={[styles.label, { color: colors.foreground }]}>Number of LEDs</Text>
+      <Text style={[styles.label, { color: colors.foreground }]}>{tr('Number of LEDs')}</Text>
       {/* onBlur, not onEndEditing: react-native-web (desktop) never fires onEndEditing. */}
       <TextInput
         value={count}
         onChangeText={(t) => setCount(t.replace(/[^0-9]/g, ''))}
         onBlur={commitCount}
         keyboardType="number-pad"
-        accessibilityLabel="Number of LEDs"
+        accessibilityLabel={tr('Number of LEDs')}
         style={[styles.numInput, { color: colors.foreground, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
       />
-      <Text style={[styles.hint, { color: colors.mutedForeground }]}>How many LEDs your strip has (1–400).</Text>
+      <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tr('How many LEDs your strip has (1–400).')}</Text>
 
       {pin ? (
         <>
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
-          <Text style={[styles.label, { color: colors.foreground }]}>Data pin</Text>
+          <Text style={[styles.label, { color: colors.foreground }]}>{tr('Data pin')}</Text>
           <Select value={pinValue} options={pinOptions} onChange={changePin} />
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
             {pinPending
-              ? `The strip is on GPIO ${pin.active} until the table restarts.`
-              : 'The pin the strip’s data wire is on. Leave it on the default unless you wired the strip to another pin. The list shows only pins that are free on this board.'}
+              ? tr('The strip is on GPIO {active} until the table restarts.', { active: pin.active })
+              : tr('The pin the strip’s data wire is on. Leave it on the default unless you wired the strip to another pin. The list shows only pins that are free on this board.')}
           </Text>
           {pinPending ? (
             <View style={styles.restart}>
-              <Button title="Restart table" variant="secondary" onPress={restart} />
+              <Button title={tr('Restart table')} variant="secondary" onPress={restart} />
             </View>
           ) : null}
         </>
@@ -165,10 +166,10 @@ function StripCard({ base }: { base: string }): React.JSX.Element {
       {order ? (
         <>
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
-          <Text style={[styles.label, { color: colors.foreground }]}>Color order</Text>
+          <Text style={[styles.label, { color: colors.foreground }]}>{tr('Color order')}</Text>
           <Select value={order} options={options} onChange={changeOrder} />
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            If colors look wrong (red shows as green, say), try another order. Pick an RGBW order only for a strip with a white LED in each chip.
+            {tr('If colors look wrong (red shows as green, say), try another order. Pick an RGBW order only for a strip with a white LED in each chip.')}
           </Text>
         </>
       ) : null}

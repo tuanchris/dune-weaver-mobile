@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 // Parse / serialize the firmware's $Sands/Slots string:
 //   HH:MM-HH:MM@<days>,...   days = daily | weekdays | weekends | mon+tue+fri
 // A window whose end is before its start spans midnight.
@@ -14,7 +15,7 @@ export interface QuietSlot {
 /** Day codes in firmware order (bit 0 = Sunday). */
 export const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
 export const DAY_LABELS: Record<string, string> = {
-  sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat',
+  get sun() { return tr('Sun') }, get mon() { return tr('Mon') }, get tue() { return tr('Tue') }, get wed() { return tr('Wed') }, get thu() { return tr('Thu') }, get fri() { return tr('Fri') }, get sat() { return tr('Sat') },
 }
 
 export const DEFAULT_SLOT: QuietSlot = { start: '22:00', end: '06:00', days: 'daily', customDays: [] }

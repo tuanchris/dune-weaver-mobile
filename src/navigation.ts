@@ -22,6 +22,7 @@ export type SettingsStackParamList = {
   Account: undefined
   Patterns: undefined
   Branding: undefined
+  Language: undefined
   Diagnostics: undefined
   About: undefined
 }

@@ -4,6 +4,7 @@ import { TableReceivingError, tableReceiving } from '../api/board'
 
 export { TableReceivingError }
 import { isBusy } from '../api/status'
+import { tr } from '../i18n'
 
 /**
  * SD-access gate. The firmware streams the running pattern off the SD card on a
@@ -19,7 +20,7 @@ export function isSdBusy(): boolean {
 /** Thrown when an SD file operation is attempted while the table is running. */
 export class SdBusyError extends Error {
   constructor() {
-    super('The table is running — wait until it finishes to access files.')
+    super(tr('The table is running — wait until it finishes to access files.'))
     this.name = 'SdBusyError'
   }
 }
@@ -43,7 +44,7 @@ export function isSyncingPreviews(): boolean {
 /** Thrown when motion is started while a preview sync is streaming. */
 export class SyncBusyError extends Error {
   constructor() {
-    super('The app is syncing previews from the table — try again in a moment.')
+    super(tr('The app is syncing previews from the table — try again in a moment.'))
     this.name = 'SyncBusyError'
   }
 }

@@ -30,6 +30,7 @@ import { FirmwareVersionPicker } from './FirmwareVersionPicker'
 import { ReleaseNotesSheet, type NotesEntry } from './ReleaseNotesSheet'
 import { Button, Card } from './ui'
 import { spacing, font } from '../theme'
+import { dateLocale, tr } from '../i18n'
 
 /** How a target version relates to what's on the table: 'up'grade, 'down'grade,
  * 're'install, or null when either side is unknown. 're' needs an exact TAG
@@ -48,7 +49,7 @@ function relation(target: string, current: string | null): 'up' | 'down' | 're' 
 function fmtDate(iso?: string): string {
   if (!iso) return ''
   const d = new Date(iso)
-  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(dateLocale(), { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 /** Compact "What's new ›" link under a version line. */
@@ -58,11 +59,11 @@ function NotesLink({ onPress }: { onPress: () => void }) {
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="What's new"
+      accessibilityLabel={tr('What\'s new')}
       hitSlop={8}
       style={({ pressed }) => [styles.notesLink, { opacity: pressed ? 0.6 : 1 }]}
     >
-      <Text style={{ color: colors.primary, fontSize: font.size.sm, fontWeight: font.weight.medium }}>What’s new</Text>
+      <Text style={{ color: colors.primary, fontSize: font.size.sm, fontWeight: font.weight.medium }}>{tr('What’s new')}</Text>
       <MaterialIcons name="chevron-right" size={16} color={colors.primary} />
     </Pressable>
   )
@@ -83,19 +84,19 @@ function CheckForUpdates() {
     }
     const s = useUpdates.getState()
     if (s.checkedAt === before) {
-      toast.error('Couldn’t check for updates — is this phone online?')
+      toast.error(tr('Couldn’t check for updates — is this phone online?'))
       return
     }
     const appAvail = appUpdateAvailable(s.appLatest)
     const fwAvail = fwUpdateAvailable(s.fwLatest, useStatus.getState().status?.fw ?? null)
-    if (appAvail && fwAvail) toast.info('App and firmware updates available')
-    else if (appAvail) toast.info('An app update is available')
-    else if (fwAvail) toast.info('A firmware update is available')
-    else toast.success('Everything is up to date')
+    if (appAvail && fwAvail) toast.info(tr('App and firmware updates available'))
+    else if (appAvail) toast.info(tr('An app update is available'))
+    else if (fwAvail) toast.info(tr('A firmware update is available'))
+    else toast.success(tr('Everything is up to date'))
   }
   return (
     <View style={{ marginTop: spacing.md }}>
-      <Button title="Check for updates" icon="refresh" variant="secondary" loading={checking} onPress={() => void checkNow()} />
+      <Button title={tr('Check for updates')} icon="refresh" variant="secondary" loading={checking} onPress={() => void checkNow()} />
     </View>
   )
 }
@@ -139,10 +140,10 @@ export function FirmwareCard({ base }: { base: string }) {
         .filter((r) => showPre || !r.prerelease || sameVersion(r.version, tableFw))
         .map((r) => ({
           version: r.version,
-          notes: r.notes.trim() || 'No notes were published for this release.',
+          notes: r.notes.trim() || tr('No notes were published for this release.'),
           badge:
-            relation(r.version, tableFw) === 're' ? 'Installed'
-            : r.prerelease ? 'Pre-release'
+            relation(r.version, tableFw) === 're' ? tr('Installed')
+            : r.prerelease ? tr('Pre-release')
             : undefined,
           meta: fmtDate(r.publishedAt),
         })),
@@ -160,9 +161,9 @@ export function FirmwareCard({ base }: { base: string }) {
     try {
       await stopAndSettle(base)
       const newFw = await runFirmwareUpdate(base, release, setStage, forceMcu)
-      toast.success(newFw ? `Firmware updated to ${newFw}` : `Firmware installed (${release.version})`)
+      toast.success(newFw ? tr('Firmware updated to {newFw}', { newFw }) : tr('Firmware installed ({version})', { version: release.version }))
     } catch (e) {
-      toast.error((e as Error).message || 'Firmware update failed')
+      toast.error((e as Error).message || tr('Firmware update failed'))
     } finally {
       setStage(null)
       setTarget(null)
@@ -181,12 +182,12 @@ export function FirmwareCard({ base }: { base: string }) {
       return
     }
     Alert.alert(
-      'Which board is this table?',
-      'This firmware is too old to say which chip it has, and each needs its own image. Most tables are ESP32; the MKS DLC32 MAX is an ESP32-S3. A wrong pick is rejected safely — just try again with the other one.',
+      tr('Which board is this table?'),
+      tr('This firmware is too old to say which chip it has, and each needs its own image. Most tables are ESP32; the MKS DLC32 MAX is an ESP32-S3. A wrong pick is rejected safely — just try again with the other one.'),
       [
-        { text: 'ESP32 (most tables)', onPress: () => void doInstall(release, 'esp32') },
-        { text: 'ESP32-S3 (DLC32 MAX)', onPress: () => void doInstall(release, 'esp32s3') },
-        { text: 'Cancel', style: 'cancel' },
+        { text: tr('ESP32 (most tables)'), onPress: () => void doInstall(release, 'esp32') },
+        { text: tr('ESP32-S3 (DLC32 MAX)'), onPress: () => void doInstall(release, 'esp32s3') },
+        { text: tr('Cancel'), style: 'cancel' },
       ]
     )
   }
@@ -198,19 +199,19 @@ export function FirmwareCard({ base }: { base: string }) {
     // Flashing reboots the board, so a running pattern is stopped first — the
     // confirm says so instead of the card simply being locked out.
     const warn = stopFirstWarning(useStatus.getState().status)
-    const tail = "The table restarts when it finishes (~1 minute). Keep the app open and don't power off the table."
+    const tail = tr("The table restarts when it finishes (~1 minute). Keep the app open and don't power off the table.")
     const { title, message, action } =
       rel === 'down'
         ? {
-            title: 'Downgrade firmware',
-            message: `${warn}Install the older ${release.version} over ${tableFw}? Newer features may stop working until you update again. ${tail}`,
-            action: 'Downgrade',
+            title: tr('Downgrade firmware'),
+            message: tr('{warn}Install the older {version} over {tableFw}? Newer features may stop working until you update again. {tail}', { warn, version: release.version, tableFw, tail }),
+            action: tr('Downgrade'),
           }
         : rel === 're'
-          ? { title: 'Reinstall firmware', message: `${warn}Reinstall ${release.version}? ${tail}`, action: 'Reinstall' }
-          : { title: 'Update firmware', message: `${warn}Install ${release.version}? ${tail}`, action: 'Install' }
+          ? { title: tr('Reinstall firmware'), message: tr('{warn}Reinstall {version}? {tail}', { warn, version: release.version, tail }), action: tr('Reinstall') }
+          : { title: tr('Update firmware'), message: tr('{warn}Install {version}? {tail}', { warn, version: release.version, tail }), action: tr('Install') }
     Alert.alert(title, message, [
-      { text: 'Cancel', style: 'cancel' },
+      { text: tr('Cancel'), style: 'cancel' },
       { text: action, onPress: () => startInstall(release) },
     ])
   }
@@ -223,10 +224,10 @@ export function FirmwareCard({ base }: { base: string }) {
 
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>Installed version</Text>
+          <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>{tr('Installed version')}</Text>
           <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-            {tableFw ?? 'Unknown — table offline or firmware too old'}
-            {tableFw && fwLatest ? (fwNew ? ` · ${fwLatest.version} available` : ' · up to date') : ''}
+            {tableFw ?? tr('Unknown — table offline or firmware too old')}
+            {tableFw && fwLatest ? ` · ${fwNew ? tr('{version} available', { version: fwLatest.version }) : tr('up to date')}` : ''}
           </Text>
           <NotesLink onPress={openNotes} />
         </View>
@@ -234,14 +235,14 @@ export function FirmwareCard({ base }: { base: string }) {
       {canFlash ? (
         <View style={{ marginTop: spacing.sm, gap: spacing.sm }}>
           <Button
-            title={stage ? FW_STAGE_LABELS[stage] : `Update to ${fwLatest!.version}`}
+            title={stage ? FW_STAGE_LABELS[stage] : tr('Update to {version}', { version: fwLatest!.version })}
             icon={stage ? undefined : 'system-update-alt'}
             loading={stage != null}
             onPress={() => installFirmware(fwLatest!)}
           />
           {stage ? (
             <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, textAlign: 'center' }}>
-              Keep the app open — the table restarts by itself when done.
+              {tr('Keep the app open — the table restarts by itself when done.')}
             </Text>
           ) : null}
         </View>
@@ -252,7 +253,7 @@ export function FirmwareCard({ base }: { base: string }) {
       {isRealTable ? (
         <View style={{ marginTop: spacing.sm }}>
           <Button
-            title="Install a specific version…"
+            title={tr('Install a specific version…')}
             icon="history"
             variant="secondary"
             disabled={stage != null}
@@ -265,10 +266,10 @@ export function FirmwareCard({ base }: { base: string }) {
 
       <ReleaseNotesSheet
         visible={notesOpen}
-        title="What’s new in the firmware"
+        title={tr('What’s new in the firmware')}
         entries={fwEntries}
         loading={notesLoading}
-        emptyText="Couldn’t load the firmware release notes. Check that this phone is online and try again."
+        emptyText={tr('Couldn’t load the firmware release notes. Check that this phone is online and try again.')}
         onClose={() => setNotesOpen(false)}
       />
 
@@ -301,11 +302,11 @@ export function AppVersionCard() {
     const entries: NotesEntry[] = APP_CHANGELOG.map((e) => ({
       version: `v${e.version}`,
       notes: e.notes,
-      badge: e.version === APP_VERSION ? 'Installed' : undefined,
+      badge: e.version === APP_VERSION ? tr('Installed') : undefined,
     }))
     const latest = appLatest?.version.replace(/^v/, '')
     if (appNew && latest && appLatest?.notes && !APP_CHANGELOG.some((e) => e.version === latest)) {
-      entries.unshift({ version: `v${latest}`, notes: appLatest.notes, badge: 'Available' })
+      entries.unshift({ version: `v${latest}`, notes: appLatest.notes, badge: tr('Available') })
     }
     return entries
   }, [appLatest, appNew])
@@ -314,26 +315,26 @@ export function AppVersionCard() {
     <Card>
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>App version</Text>
+          <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>{tr('App version')}</Text>
           <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
             v{APP_VERSION}
-            {appNew ? ` · v${appLatest!.version.replace(/^v/, '')} available` : appLatest ? ' · up to date' : ''}
+            {appNew ? ` · ${tr('{version} available', { version: `v${appLatest!.version.replace(/^v/, '')}` })}` : appLatest ? ` · ${tr('up to date')}` : ''}
           </Text>
           <NotesLink onPress={() => setNotesOpen(true)} />
         </View>
         {appNew ? (
           <Button
-            title="Update"
+            title={tr('Update')}
             icon="system-update"
             variant="secondary"
-            onPress={() => Linking.openURL(appLatest!.url).catch(() => toast.error('Could not open the store'))}
+            onPress={() => Linking.openURL(appLatest!.url).catch(() => toast.error(tr('Could not open the store')))}
           />
         ) : null}
       </View>
 
       <CheckForUpdates />
 
-      <ReleaseNotesSheet visible={notesOpen} title="What’s new in the app" entries={appEntries} onClose={() => setNotesOpen(false)} />
+      <ReleaseNotesSheet visible={notesOpen} title={tr('What’s new in the app')} entries={appEntries} onClose={() => setNotesOpen(false)} />
     </Card>
   )
 }

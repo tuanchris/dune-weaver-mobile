@@ -15,6 +15,7 @@
 import { board } from '../api/board'
 import { isActive, isBusy, type Status } from '../api/status'
 import { useStatus } from '../stores/useStatus'
+import { tr } from '../i18n'
 
 /** How long to wait for motion to drain before giving up on a clean stop. */
 const DRAIN_TIMEOUT_MS = 12_000
@@ -29,8 +30,8 @@ export function needsStopFirst(s: Status | null): boolean {
 export function stopFirstWarning(s: Status | null): string {
   if (!needsStopFirst(s)) return ''
   return s?.playlist
-    ? 'The playlist is running — this stops it first, and the pattern on the table now will be left unfinished. '
-    : 'The table is running — this stops it first, and the pattern will be left unfinished. '
+    ? `${tr('The playlist is running — this stops it first, and the pattern on the table now will be left unfinished.')} `
+    : `${tr('The table is running — this stops it first, and the pattern will be left unfinished.')} `
 }
 
 /**

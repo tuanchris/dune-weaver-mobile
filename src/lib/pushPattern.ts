@@ -6,6 +6,7 @@ import { useBoards } from '../stores/useBoards'
 import { useStatus } from '../stores/useStatus'
 import { assertSdIdle } from './sd'
 import { updateTableManifest } from './tableManifest'
+import { tr } from '../i18n'
 
 /**
  * Push a locally-held pattern (bundled default or imported) to a board's SD
@@ -24,7 +25,7 @@ export async function pushToTable(base: string, name: string, onProgress?: (frac
   assertSdIdle()
   const key = bareName(name)
   const resolved = await useLibrary.getState().resolveThr(key)
-  if (!resolved) throw new Error('Pattern not available locally')
+  if (!resolved) throw new Error(tr('Pattern not available locally'))
   const text = await new File(resolved.uri).text()
   // Suspend the 1s status poller for the transfer — the board's web server is
   // single-threaded, so polls queue against (and slow) a multi-MB upload.

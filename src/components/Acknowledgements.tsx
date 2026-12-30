@@ -7,18 +7,19 @@ import { useTheme } from '../stores/useTheme'
 import { Button, Card, CardTitle } from './ui'
 import { Sheet } from './Sheet'
 import { font, spacing } from '../theme'
+import { tr } from '../i18n'
 
 export function Acknowledgements(): React.JSX.Element {
   const colors = useTheme((s) => s.colors)
   const [open, setOpen] = useState(false)
   return (
     <Card>
-      <CardTitle>Acknowledgements</CardTitle>
+      <CardTitle>{tr('Acknowledgements')}</CardTitle>
       <Text style={{ color: colors.foreground, fontSize: font.size.md, marginBottom: spacing.md }}>
-        Create in Browse writes with SandSkrit by UnintelligibleMaker, the fonts of Sandify by Jeff Eberl and its contributors (sandify.org), and open-source fonts and emoji (Noto Emoji) listed in the licenses. Its inlays follow sand-weaver’s.
+        {tr('Create in Browse writes with SandSkrit by UnintelligibleMaker, the fonts of Sandify by Jeff Eberl and its contributors (sandify.org), and open-source fonts and emoji (Noto Emoji) listed in the licenses. Its inlays follow sand-weaver’s.')}
       </Text>
-      <Button title="Open-source licenses" variant="secondary" onPress={() => setOpen(true)} />
-      <Sheet visible={open} onClose={() => setOpen(false)} variant="page" title="Open-source licenses">
+      <Button title={tr('Open-source licenses')} variant="secondary" onPress={() => setOpen(true)} />
+      <Sheet visible={open} onClose={() => setOpen(false)} variant="page" title={tr('Open-source licenses')}>
         <ScrollView contentContainerStyle={styles.body}>
           {NOTICES.map((n) => (
             <React.Fragment key={n.name}>

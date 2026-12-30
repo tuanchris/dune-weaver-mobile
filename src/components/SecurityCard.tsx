@@ -16,6 +16,7 @@ import { toast } from '../stores/useToast'
 import { userMessage } from '../lib/errors'
 import { Button, Card } from './ui'
 import { radius, spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 export function SecurityCard({ base }: { base: string }) {
   const colors = useTheme((s) => s.colors)
@@ -30,11 +31,11 @@ export function SecurityCard({ base }: { base: string }) {
   const validate = (): string | null => {
     const v = pw.trim()
     if (!v) {
-      toast.error('Enter a password first')
+      toast.error(tr('Enter a password first'))
       return null
     }
     if (v.length > 32) {
-      toast.error('Passwords are at most 32 characters')
+      toast.error(tr('Passwords are at most 32 characters'))
       return null
     }
     return v
@@ -50,7 +51,7 @@ export function SecurityCard({ base }: { base: string }) {
       await board.setSandPassword(base, v)
       setKey(entry.id, v)
       setPw('')
-      toast.success(hasKey ? 'Password changed' : 'Table locked — controls now need this password')
+      toast.success(hasKey ? tr('Password changed') : tr('Table locked — controls now need this password'))
     } catch (e) {
       toast.error(userMessage(e, hasKey ? 'change the password' : 'set the password'))
     } finally {
@@ -68,27 +69,27 @@ export function SecurityCard({ base }: { base: string }) {
       await board.testKey(base, v)
       setKey(entry.id, v)
       setPw('')
-      toast.success('Password saved — this phone can control the table again')
+      toast.success(tr('Password saved — this phone can control the table again'))
     } catch (e) {
       const raw = (e as Error)?.message ?? ''
-      toast.error(/http 401/i.test(raw) ? 'That password doesn’t match the table’s' : userMessage(e, 'check the password'))
+      toast.error(/http 401/i.test(raw) ? tr('That password doesn’t match the table’s') : userMessage(e, 'check the password'))
     } finally {
       setBusy(false)
     }
   }
 
   const removeFromTable = () => {
-    Alert.alert('Remove password', 'Unlock the table so anyone on this Wi-Fi can control it?', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(tr('Remove password'), tr('Unlock the table so anyone on this Wi-Fi can control it?'), [
+      { text: tr('Cancel'), style: 'cancel' },
       {
-        text: 'Remove',
+        text: tr('Remove'),
         style: 'destructive',
         onPress: async () => {
           setBusy(true)
           try {
             await board.setSandPassword(base, '')
             setKey(entry.id, undefined)
-            toast.success('Password removed — the table is open again')
+            toast.success(tr('Password removed — the table is open again'))
           } catch (e) {
             toast.error(userMessage(e, 'remove the password'))
           } finally {
@@ -102,13 +103,13 @@ export function SecurityCard({ base }: { base: string }) {
   return (
     <Card>
       <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginBottom: spacing.md }}>
-        A password locks the table’s controls (run, stop, uploads, updates) to phones that know it. Watching — status and patterns — stays open. Needs firmware v0.1.11 or newer.
+        {tr('A password locks the table’s controls (run, stop, uploads, updates) to phones that know it. Watching — status and patterns — stays open. Needs firmware v0.1.11 or newer.')}
       </Text>
 
       {hasKey ? (
         <View style={styles.lockedRow}>
           <MaterialIcons name="lock" size={16} color={colors.foreground} />
-          <Text style={{ color: colors.foreground, fontSize: font.size.sm }}>Locked · password saved on this phone</Text>
+          <Text style={{ color: colors.foreground, fontSize: font.size.sm }}>{tr('Locked · password saved on this phone')}</Text>
         </View>
       ) : null}
 
@@ -118,25 +119,25 @@ export function SecurityCard({ base }: { base: string }) {
         secureTextEntry
         autoCapitalize="none"
         autoCorrect={false}
-        placeholder={hasKey ? 'New password' : 'Password'}
+        placeholder={hasKey ? tr('New password') : tr('Password')}
         placeholderTextColor={colors.mutedForeground}
         style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground }]}
       />
       <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
         <Button
-          title={hasKey ? 'Change table password' : 'Lock table with this password'}
+          title={hasKey ? tr('Change table password') : tr('Lock table with this password')}
           icon="lock"
           loading={busy}
           onPress={() => void setOnTable()}
         />
         {hasKey ? (
-          <Button title="Remove password" icon="lock-open" variant="secondary" disabled={busy} onPress={removeFromTable} />
+          <Button title={tr('Remove password')} icon="lock-open" variant="secondary" disabled={busy} onPress={removeFromTable} />
         ) : (
-          <Button title="Save existing password" icon="key" variant="secondary" disabled={busy} onPress={() => void saveExisting()} />
+          <Button title={tr('Save existing password')} icon="key" variant="secondary" disabled={busy} onPress={() => void saveExisting()} />
         )}
       </View>
       <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: spacing.sm }}>
-        Forgot it? Connect over USB and send $Sand/Password= to clear it — serial is never locked.
+        {tr('Forgot it? Connect over USB and send $Sand/Password= to clear it — serial is never locked.')}
       </Text>
     </Card>
   )

@@ -21,6 +21,7 @@ import { useSplit } from '../lib/layout'
 import { MaterialIcons } from '@expo/vector-icons'
 import { Toaster } from './Toaster'
 import { font, radius, spacing } from '../theme'
+import { tr } from '../i18n'
 
 const SCRIM = 'rgba(0,0,0,0.5)'
 const NATIVE_DRIVER = Platform.OS !== 'web' // RNW has no native Animated module (warns)
@@ -145,13 +146,13 @@ export function Sheet({ visible, onClose, dismissible = true, variant = 'fit', t
   const header = title || leading || trailing || onBack ? (
     <View style={styles.header}>
       <View style={styles.side}>
-        {onBack ? <HeaderIcon icon="chevron-left" size={28} label="Back" onPress={onBack} /> : leading}
+        {onBack ? <HeaderIcon icon="chevron-left" size={28} label={tr('Back')} onPress={onBack} /> : leading}
       </View>
       {title ? (
         <Text numberOfLines={2} style={[styles.title, { color: colors.foreground }]}>{title}</Text>
       ) : null}
       <View style={[styles.side, styles.sideEnd, !title && { flex: 0 }]}>
-        {trailing ?? (title ? <HeaderIcon icon="close" label="Close" onPress={onClose} /> : null)}
+        {trailing ?? (title ? <HeaderIcon icon="close" label={tr('Close')} onPress={onClose} /> : null)}
       </View>
     </View>
   ) : null
@@ -209,7 +210,7 @@ export function Sheet({ visible, onClose, dismissible = true, variant = 'fit', t
   return (
     <Modal visible={mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onBack ?? onClose}>
       {/* Split: the table's half stays uncovered and undimmed; a tap there closes, like the scrim. */}
-      {area ? <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" /> : null}
+      {area ? <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tr('Close')} /> : null}
       <View style={area ? { position: 'absolute', left: area.x, top: area.y, width: area.width, height: area.height } : StyleSheet.absoluteFill} pointerEvents="box-none">
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: SCRIM, opacity: scrim }]}>
           {/* Sibling BEHIND the sheet — wrapping the content in it would steal its scroll. */}

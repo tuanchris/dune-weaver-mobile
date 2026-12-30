@@ -29,6 +29,7 @@ import { useIsRect } from '../components/RectTable'
 import type { TabNav } from '../navigation'
 import type { LedOverride } from '../api/status'
 import { radius, spacing, font } from '../theme'
+import { midSentence, tr, trn } from '../i18n'
 
 // A curated swatch grid (no native color-picker dep). Bare RRGGBB.
 const SWATCHES = [
@@ -44,20 +45,20 @@ const SWATCHES = [
 // Our effects first in each group, then the ported WLED ones (firmware with
 // WLED's effects only); a group with none of a table's effects is dropped.
 const GROUPS: { title: string; names: string[] }[] = [
-  { title: 'Calm', names: ['static', 'breathe', 'candle', 'gradient', 'sine', 'aurora', 'pacifica', 'colorwaves', 'plasma',
+  { get title() { return tr('Calm') }, names: ['static', 'breathe', 'candle', 'gradient', 'sine', 'aurora', 'pacifica', 'colorwaves', 'plasma',
     'fade', 'sunrise', 'lake', 'blends', 'palette', 'phased', 'wavesins', 'flow', 'flow_stripe'] },
-  { title: 'Color', names: ['rainbow', 'colorloop', 'pride', 'bpm', 'running', 'theater', 'chase', 'railway',
+  { get title() { return tr('Color') }, names: ['rainbow', 'colorloop', 'pride', 'bpm', 'running', 'theater', 'chase', 'railway',
     'dynamic', 'dynamic_smooth', 'random_colors', 'colorful', 'theater_rainbow', 'rainbow_runner', 'sweep', 'sweep_random',
     'wipe_random', 'chase_2', 'chase_3', 'tri_wipe', 'tri_fade', 'solid_pattern', 'solid_pattern_tri', 'traffic_light'] },
-  { title: 'Motion', names: ['scan', 'dualscan', 'sinelon', 'juggle', 'multicomet', 'meteor', 'bouncing', 'ripple', 'drip', 'wipe', 'dissolve',
+  { get title() { return tr('Motion') }, names: ['scan', 'dualscan', 'sinelon', 'juggle', 'multicomet', 'meteor', 'bouncing', 'ripple', 'drip', 'wipe', 'dissolve',
     'scanner', 'scanner_dual', 'lighthouse', 'stream', 'stream_2', 'chase_random', 'chase_rainbow', 'chase_flash', 'chase_flash_rnd',
     'running_dual', 'saw', 'two_dots', 'oscillate', 'rolling_balls', 'meteor_smooth', 'sinelon_dual', 'sinelon_rainbow', 'tetrix',
     'loading', 'icu', 'android', 'percent', 'washing_machine', 'chunchun', 'dancing_shadows', 'halloween_eyes'] },
-  { title: 'Sparkle', names: ['twinkle', 'sparkle', 'glitter', 'fireworks', 'fire',
+  { get title() { return tr('Sparkle') }, names: ['twinkle', 'sparkle', 'glitter', 'fireworks', 'fire',
     'sparkle_dark', 'sparkle_plus', 'solid_glitter', 'fairy', 'fairytwinkle', 'colortwinkles', 'twinklefox', 'twinklecat', 'twinkleup',
     'spots', 'spots_fade', 'popcorn', 'rain', 'ripple_rainbow', 'fireworks_starburst', 'fireworks_1d', 'dissolve_rnd', 'fire_flicker', 'candle_multi'] },
-  { title: 'Flash', names: ['lightning', 'strobe', 'heartbeat', 'police', 'blink', 'blink_rainbow', 'strobe_rainbow', 'strobe_mega', 'tv_simulator'] },
-  { title: 'Noise', names: ['noise_1', 'noise_2', 'noise_3', 'noise_4', 'fill_noise', 'noise_pal', 'phased_noise', 'perlin_move'] },
+  { get title() { return tr('Flash') }, names: ['lightning', 'strobe', 'heartbeat', 'police', 'blink', 'blink_rainbow', 'strobe_rainbow', 'strobe_mega', 'tv_simulator'] },
+  { get title() { return tr('Noise') }, names: ['noise_1', 'noise_2', 'noise_3', 'noise_4', 'fill_noise', 'noise_pal', 'phased_noise', 'perlin_move'] },
   // WLED's matrix effects: drawn on a 16 x 16 grid, the strip shows its outline.
   { title: '2D', names: ['polar_lights', 'metaballs', 'distortion_waves', 'plasma_ball', 'noise2d', 'firenoise', 'soap', 'octopus',
     'black_hole', 'julia', 'hiphotic', 'lissajous', 'frizzles', 'sindots', 'drift', 'drift_rose', 'sun_radiation', 'colored_bursts',
@@ -70,9 +71,9 @@ const GROUPS: { title: string; names: string[] }[] = [
 const RAINBOW_STEP = 29
 function rainbowSize(ix: number): string {
   const level = Math.min(8, Math.floor(ix / RAINBOW_STEP))
-  if (level < 4) return `1/${2 ** (4 - level)} rainbow`
+  if (level < 4) return tr('{fraction} rainbow', { fraction: `1/${2 ** (4 - level)}` })
   const n = 2 ** (level - 4)
-  return `${n} rainbow${n > 1 ? 's' : ''}`
+  return trn(n, '{n} rainbow', '{n} rainbows')
 }
 /** Slider step + readout for an effect's intensity (only rainbow is stepped). */
 const ixSlider = (effect: string) => (effect === 'rainbow' ? { step: RAINBOW_STEP, format: rainbowSize } : {})
@@ -83,7 +84,7 @@ function galleryGroups(effects: LedEffectDef[]): { title: string; effects: LedEf
   const more = all.filter((e) => !grouped.has(e.name))
   return [
     ...GROUPS.map((g) => ({ title: g.title, effects: g.names.flatMap((n) => all.filter((e) => e.name === n)) })),
-    ...(more.length ? [{ title: 'More', effects: more }] : []),
+    ...(more.length ? [{ title: tr('More'), effects: more }] : []),
   ].filter((g) => g.effects.length > 0)
 }
 /** Display label for an effect name (falls back to the raw name). */
@@ -93,13 +94,13 @@ const effectLabel = (name: string) => LED_EFFECTS.find((e) => e.name === name)?.
 const IDLE_TIMEOUT_MAX = 1440
 const IDLE_TIMEOUT_DEFAULT = 30
 function idleTimeoutLabel(m: number): string {
-  if (m % 60 === 0) return m === 60 ? '1 hour' : `${m / 60} hours`
-  return `${m} min`
+  if (m % 60 === 0) return trn(m / 60, '{n} hour', '{n} hours')
+  return tr('{m} min', { m })
 }
 // What renders behind the ball's blob: a solid color, black, or a live effect.
 const bgOptions = (effects: LedEffectDef[]) => [
-  { value: 'static', label: 'Solid color' },
-  { value: 'off', label: 'Off (black)' },
+  { value: 'static', label: tr('Solid color') },
+  { value: 'off', label: tr('Off (black)') },
   ...effects.filter((e) => e.name !== 'ball' && e.name !== 'off' && e.name !== 'static').map((e) => ({ value: e.name, label: e.label })),
 ]
 
@@ -298,8 +299,8 @@ export function LedScreen() {
     else { setIdleEffect(effect); send(() => board.setLedIdleEffect(base!, effect)) }
     // Name the saved effect: "Off" is a legitimate choice but a silent one, and
     // saving it by accident is what makes the LEDs look broken later.
-    const label = which === 'run' ? 'Playing' : 'Idle'
-    toast.success(effect === 'off' ? `${label} effect saved: LEDs off` : `${label} effect saved: ${effectLabel(effect)}`)
+    const saved = effect === 'off' ? tr('LEDs off') : effectLabel(effect)
+    toast.success(which === 'run' ? tr('Playing effect saved: {effect}', { effect: saved }) : tr('Idle effect saved: {effect}', { effect: saved }))
   }
   // Toggle on restores the minutes in the field (30 the first time); off sends 0.
   const saveIdleTimeout = (m: number) => {
@@ -330,13 +331,15 @@ export function LedScreen() {
   // the user picked — a hook that happens to match is not a surprise.
   const overrideNote =
     override === 'quiet'
-      ? 'Still Sands is holding the LEDs off during quiet hours. They come back when quiet hours end.'
+      ? tr('Still Sands is holding the LEDs off during quiet hours. They come back when quiet hours end.')
       : override === 'timeout'
-        ? `Turned off after ${idleTimeoutLabel(idleTimeout || IDLE_TIMEOUT_DEFAULT)} idle. They come back on when you turn them on or the table starts moving.`
+        ? tr('Turned off after {time} idle. They come back on when you turn them on or the table starts moving.', { time: idleTimeoutLabel(idleTimeout || IDLE_TIMEOUT_DEFAULT) })
       : (override === 'run' || override === 'idle') && active !== effect
-        ? `Showing “${effectLabel(active)}” instead of “${effectLabel(effect)}”: the “${
-            override === 'run' ? 'While playing' : 'While idle'
-          }” effect below is set to it. Clear that, or pick an effect to override it until the table next starts or stops.`
+        ? tr('Showing “{active}” instead of “{effect}”: the “{which}” effect below is set to it. Clear that, or pick an effect to override it until the table next starts or stops.', {
+            active: effectLabel(active),
+            effect: effectLabel(effect),
+            which: override === 'run' ? tr('While playing') : tr('While idle'),
+          })
         : null
 
   // The ball tracker follows θ, which a rectangular (CoreXY) table doesn't have:
@@ -390,21 +393,21 @@ export function LedScreen() {
 
   if (!base) {
     return (
-      <Screen title="LEDs">
-        <EmptyState icon="lightbulb-outline" text="No table connected. Add one in Settings." />
+      <Screen title={tr('LEDs')}>
+        <EmptyState icon="lightbulb-outline" text={tr('No table connected. Add one in Settings.')} />
       </Screen>
     )
   }
   if (hasLed === false) {
     return (
-      <Screen title="LEDs">
-        <EmptyState icon="lightbulb-outline" text="This table has no LEDs set up." />
+      <Screen title={tr('LEDs')}>
+        <EmptyState icon="lightbulb-outline" text={tr('This table has no LEDs set up.')} />
       </Screen>
     )
   }
 
   return (
-    <Screen title="LEDs">
+    <Screen title={tr('LEDs')}>
       <ScrollView scrollEnabled={!scrollLocked} contentContainerStyle={{ padding: spacing.lg, paddingBottom: SCROLL_BOTTOM_PAD, gap: spacing.lg }}>
         {/* The ring itself, as the table shows it: tap its center to switch the LEDs on or off. */}
         <Card style={styles.hero}>
@@ -422,7 +425,7 @@ export function LedScreen() {
               disabled={powerBlocked}
               accessibilityRole="switch"
               accessibilityState={{ checked: isOn, disabled: powerBlocked }}
-              accessibilityLabel="LEDs"
+              accessibilityLabel={tr('LEDs')}
               hitSlop={8}
               style={({ pressed }) => [
                 styles.power,
@@ -437,16 +440,16 @@ export function LedScreen() {
           </AnimatedLedRing>
           <View style={styles.heroCaption}>
             <Text numberOfLines={1} style={[styles.heroTitle, { color: colors.foreground }]}>
-              {isOn ? effectLabel(active) : 'Off'}
+              {isOn ? effectLabel(active) : tr('Off')}
             </Text>
             <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-              {powerBlocked ? 'Still Sands quiet hours' : isOn ? `${override === 'run' ? 'While playing · ' : override === 'idle' ? 'While idle · ' : ''}${asPercent255(brightness)}` : 'Tap the button to turn on'}
+              {powerBlocked ? tr('Still Sands quiet hours') : isOn ? `${override === 'run' ? `${tr('While playing')} · ` : override === 'idle' ? `${tr('While idle')} · ` : ''}${asPercent255(brightness)}` : tr('Tap the button to turn on')}
             </Text>
           </View>
           {overrideNote ? <Text style={[styles.hint, { color: colors.mutedForeground, textAlign: 'center' }]}>{overrideNote}</Text> : null}
           <View style={{ alignSelf: 'stretch' }}>
             <SliderRow
-              label="Brightness"
+              label={tr('Brightness')}
               value={brightness}
               min={0}
               max={255}
@@ -461,7 +464,7 @@ export function LedScreen() {
           <Segmented
             fill
             value={isBall ? 'ball' : 'effects'}
-            options={[{ value: 'effects', label: 'Effects' }, { value: 'ball', label: 'Ball tracker' }]}
+            options={[{ value: 'effects', label: tr('Effects') }, { value: 'ball', label: tr('Ball tracker') }]}
             onChange={switchMode}
           />
         )}
@@ -469,26 +472,26 @@ export function LedScreen() {
         {isBall ? (
           <>
             <Card style={{ gap: spacing.lg }}>
-              <Text style={[styles.hint, { color: colors.mutedForeground }]}>A glowing dot follows the sand ball around the ring.</Text>
+              <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tr('A glowing dot follows the sand ball around the ring.')}</Text>
               <ColorField
-                label="Dot color"
+                label={tr('Dot color')}
                 value={color}
                 onChange={(hex) => { setColor(hex); colorThrottle.run(() => board.setLedColor(base, hex).catch(() => {})) }}
                 onCommit={(hex) => { setColor(hex); colorThrottle.flush(() => send(() => board.setLedColor(base, hex))) }}
               />
-              <SliderRow label="Dot brightness" value={ballBright} min={0} max={255} format={asPercent255} onChange={setBallBright} onComplete={(v) => send(() => board.setLedBallBright(base, v))} />
-              <SliderRow label="Glow size (LEDs)" value={ballSize} min={1} max={30} onChange={setBallSize} onComplete={(v) => send(() => board.setLedBallSize(base, v))} />
+              <SliderRow label={tr('Dot brightness')} value={ballBright} min={0} max={255} format={asPercent255} onChange={setBallBright} onComplete={(v) => send(() => board.setLedBallBright(base, v))} />
+              <SliderRow label={tr('Glow size (LEDs)')} value={ballSize} min={1} max={30} onChange={setBallSize} onComplete={(v) => send(() => board.setLedBallSize(base, v))} />
               <View>
-                <Text style={[styles.label, { color: colors.foreground }]}>Direction</Text>
+                <Text style={[styles.label, { color: colors.foreground }]}>{tr('Direction')}</Text>
                 <Segmented
                   fill
                   value={direction}
-                  options={[{ value: 'cw', label: 'Clockwise' }, { value: 'ccw', label: 'Counter-clockwise' }]}
+                  options={[{ value: 'cw', label: tr('Clockwise') }, { value: 'ccw', label: tr('Counter-clockwise') }]}
                   onChange={(d) => { setDirection(d); send(() => board.setLedDirection(base, d)) }}
                 />
               </View>
               <SliderRow
-                label="Alignment"
+                label={tr('Alignment')}
                 value={align}
                 min={0}
                 max={359}
@@ -500,7 +503,7 @@ export function LedScreen() {
 
             <Card style={{ gap: spacing.lg }}>
               <View>
-                <CardTitle>Behind the dot</CardTitle>
+                <CardTitle>{tr('Behind the dot')}</CardTitle>
                 <Select value={ballBg} options={bgOptions(effects)} onChange={(bg) => { setBallBg(bg); send(() => board.setLedBallBg(base, bg)) }} />
               </View>
               {bgInputs.palette ? (
@@ -508,21 +511,21 @@ export function LedScreen() {
               ) : null}
               {ballBg === 'static' || bgInputs.color2 ? (
                 <ColorField
-                  label={ballBg === 'static' ? 'Background color' : 'Second color'}
+                  label={ballBg === 'static' ? tr('Background color') : tr('Second color')}
                   value={color2}
                   onChange={(hex) => { setColor2(hex); color2Throttle.run(() => board.setLedColor2(base, hex).catch(() => {})) }}
                   onCommit={(hex) => { setColor2(hex); color2Throttle.flush(() => send(() => board.setLedColor2(base, hex))) }}
                 />
               ) : null}
               {ballBg !== 'static' && ballBg !== 'off' && bgInputs.color && !bgInputs.color2 && !bgInputs.palette ? (
-                <Text style={[styles.hint, { color: colors.mutedForeground }]}>This background reuses the dot color above (the firmware shares one color for both).</Text>
+                <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tr('This background reuses the dot color above (the firmware shares one color for both).')}</Text>
               ) : null}
               {ballBg !== 'off' ? (
-                <SliderRow label="Background brightness" value={ballBgBright} min={0} max={255} format={asPercent255} onChange={setBallBgBright} onComplete={(v) => send(() => board.setLedBallBgBright(base, v))} />
+                <SliderRow label={tr('Background brightness')} value={ballBgBright} min={0} max={255} format={asPercent255} onChange={setBallBgBright} onComplete={(v) => send(() => board.setLedBallBgBright(base, v))} />
               ) : null}
               {/* An animated background reads the one shared $LED/Intensity, with its own WLED meaning. */}
               {hasIntensity && ballBg !== 'static' && ballBg !== 'off' && bgInputs.intensity ? (
-                <SliderRow label={`Background ${bgInputs.intensity.toLowerCase()}`} value={intensity} min={0} max={255} {...ixSlider(ballBg)} onChange={setIntensity} onComplete={(v) => send(() => board.setLedIntensity(base, v))} />
+                <SliderRow label={tr('Background {input}', { input: midSentence(tr(bgInputs.intensity), true) })} value={intensity} min={0} max={255} {...ixSlider(ballBg)} onChange={setIntensity} onComplete={(v) => send(() => board.setLedIntensity(base, v))} />
               ) : null}
             </Card>
           </>
@@ -532,15 +535,15 @@ export function LedScreen() {
             <Pressable
               onPress={() => setGalleryOpen(true)}
               accessibilityRole="button"
-              accessibilityLabel={`Effect, ${effectLabel(effect)}. Browse effects`}
+              accessibilityLabel={tr('Effect, {effect}. Browse effects', { effect: effectLabel(effect) })}
               style={({ pressed }) => [styles.effectRow, { opacity: pressed ? 0.7 : 1 }]}
             >
               <LedRing dots={ringDots(effect, 16, look)} size={rect ? 60 : 44} glow={false} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>Effect</Text>
+                <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{tr('Effect')}</Text>
                 <Text numberOfLines={1} style={[styles.effectName, { color: colors.foreground }]}>{effectLabel(effect)}</Text>
               </View>
-              <Text style={{ color: colors.primary, fontSize: font.size.md, fontWeight: font.weight.medium }}>Browse</Text>
+              <Text style={{ color: colors.primary, fontSize: font.size.md, fontWeight: font.weight.medium }}>{tr('Browse||effects or palettes')}</Text>
               <MaterialIcons name="chevron-right" size={22} color={colors.primary} />
             </Pressable>
 
@@ -549,12 +552,14 @@ export function LedScreen() {
             ) : null}
             {inputs.color && paletteRecolors ? (
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                {inputs.color2 ? 'The palette replaces the first color.' : 'The palette sets the colors.'} Pick Default to choose your own.
+                {inputs.color2
+                  ? tr('The palette replaces the first color. Pick Default to choose your own.')
+                  : tr('The palette sets the colors. Pick Default to choose your own.')}
               </Text>
             ) : null}
             {inputs.color && !paletteRecolors ? (
               <ColorField
-                label={inputs.color2 ? 'First color' : 'Color'}
+                label={inputs.color2 ? tr('First color') : tr('Color')}
                 value={color}
                 onChange={(hex) => { setColor(hex); colorThrottle.run(() => board.setLedColor(base, hex).catch(() => {})) }}
                 onCommit={(hex) => { setColor(hex); colorThrottle.flush(() => send(() => board.setLedColor(base, hex))) }}
@@ -562,29 +567,29 @@ export function LedScreen() {
             ) : null}
             {inputs.color2 ? (
               <ColorField
-                label="Second color"
+                label={tr('Second color')}
                 value={color2}
                 onChange={(hex) => { setColor2(hex); color2Throttle.run(() => board.setLedColor2(base, hex).catch(() => {})) }}
                 onCommit={(hex) => { setColor2(hex); color2Throttle.flush(() => send(() => board.setLedColor2(base, hex))) }}
               />
             ) : null}
             {inputs.speed !== false ? (
-              <SliderRow label={inputs.speed ?? 'Speed'} value={speed} min={1} max={255} onChange={setSpeed} onComplete={(v) => send(() => board.setLedSpeed(base, v))} />
+              <SliderRow label={tr(inputs.speed ?? 'Speed')} value={speed} min={1} max={255} onChange={setSpeed} onComplete={(v) => send(() => board.setLedSpeed(base, v))} />
             ) : null}
             {hasIntensity && inputs.intensity ? (
-              <SliderRow label={inputs.intensity} value={intensity} min={0} max={255} {...ixSlider(effect)} onChange={setIntensity} onComplete={(v) => send(() => board.setLedIntensity(base, v))} />
+              <SliderRow label={tr(inputs.intensity)} value={intensity} min={0} max={255} {...ixSlider(effect)} onChange={setIntensity} onComplete={(v) => send(() => board.setLedIntensity(base, v))} />
             ) : null}
           </Card>
         )}
 
         <Card>
-          <CardTitle>While playing or idle</CardTitle>
+          <CardTitle>{tr('While playing or idle')}</CardTitle>
           <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-            Switch effects automatically when the table starts or stops. “Save current” stores the effect showing now; palette, colors, speed and brightness are shared.
+            {tr('Switch effects automatically when the table starts or stops. “Save current” stores the effect showing now; palette, colors, speed and brightness are shared.')}
           </Text>
           {([
-            { which: 'run' as const, label: 'While playing', saved: runEffect },
-            { which: 'idle' as const, label: 'While idle', saved: idleEffect },
+            { which: 'run' as const, label: tr('While playing'), saved: runEffect },
+            { which: 'idle' as const, label: tr('While idle'), saved: idleEffect },
           ]).map(({ which, label, saved }) => {
             const set = saved !== 'none' && saved !== ''
             // A saved "Off" holds the strip dark for good in that state — the
@@ -594,18 +599,18 @@ export function LedScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>{label}</Text>
                   <Text style={{ color: set && saved === 'off' ? colors.destructive : colors.mutedForeground, fontSize: font.size.sm }}>
-                    {!set ? 'Not set' : saved === 'off' ? 'Off — the LEDs stay dark' : effectLabel(saved)}
+                    {!set ? tr('Not set') : saved === 'off' ? tr('Off — the LEDs stay dark') : effectLabel(saved)}
                   </Text>
                 </View>
-                <Button title="Save current" variant="secondary" onPress={() => saveHook(which)} />
-                {set ? <IconButton icon="close" size={20} color={colors.mutedForeground} label={`Clear the ${label.toLowerCase()} effect`} onPress={() => clearHook(which)} /> : null}
+                <Button title={tr('Save current')} variant="secondary" onPress={() => saveHook(which)} />
+                {set ? <IconButton icon="close" size={20} color={colors.mutedForeground} label={which === 'run' ? tr('Clear the while playing effect') : tr('Clear the while idle effect')} onPress={() => clearHook(which)} /> : null}
               </View>
             )
           })}
           {idleTimeout != null ? (
             <View style={[styles.hookRow, { borderTopColor: colors.border, flexDirection: 'column', alignItems: 'stretch' }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                <Text style={{ flex: 1, color: colors.foreground, fontWeight: font.weight.medium }}>Turn off when idle</Text>
+                <Text style={{ flex: 1, color: colors.foreground, fontWeight: font.weight.medium }}>{tr('Turn off when idle')}</Text>
                 <Toggle
                   value={idleTimeout > 0}
                   onValueChange={(v) => saveIdleTimeout(v ? Math.min(IDLE_TIMEOUT_MAX, Math.max(1, Number(idleTimeoutText) || IDLE_TIMEOUT_DEFAULT)) : 0)}
@@ -613,7 +618,7 @@ export function LedScreen() {
               </View>
               {idleTimeout > 0 ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                  <Text style={{ color: colors.mutedForeground }}>After</Text>
+                  <Text style={{ color: colors.mutedForeground }}>{tr('After')}</Text>
                   <TextInput
                     value={idleTimeoutText}
                     onChangeText={(t) => setIdleTimeoutText(t.replace(/[^0-9]/g, '').slice(0, 4))}
@@ -623,14 +628,15 @@ export function LedScreen() {
                     keyboardType="number-pad"
                     returnKeyType="done"
                     maxLength={4}
-                    accessibilityLabel="Minutes idle before the LEDs turn off"
+                    accessibilityLabel={tr('Minutes idle before the LEDs turn off')}
                     style={[styles.numInput, { color: colors.foreground, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
                   />
-                  <Text style={{ color: colors.mutedForeground }}>minutes</Text>
+                  <Text style={{ color: colors.mutedForeground }}>{tr('minutes')}</Text>
                 </View>
               ) : null}
               <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-                {idleTimeout > 0 ? `1 to ${IDLE_TIMEOUT_MAX} minutes (24 hours). ` : ''}Counts while the table sits still, including a playlist's pause between patterns. A paused pattern keeps them on.
+                {idleTimeout > 0 ? `${tr('1 to {max} minutes (24 hours).', { max: IDLE_TIMEOUT_MAX })} ` : ''}
+                {tr("Counts while the table sits still, including a playlist's pause between patterns. A paused pattern keeps them on.")}
               </Text>
             </View>
           ) : null}
@@ -645,8 +651,8 @@ export function LedScreen() {
             style={({ pressed }) => [styles.stripLink, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
           >
             <View style={{ flex: 1 }}>
-              <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>LED strip</Text>
-              <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{ledCount} LEDs · count and color order, in Settings</Text>
+              <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>{tr('LED strip')}</Text>
+              <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{tr('{ledCount} LEDs · count and color order, in Settings', { ledCount })}</Text>
             </View>
             <MaterialIcons name="chevron-right" size={22} color={colors.mutedForeground} />
           </Pressable>
@@ -657,8 +663,8 @@ export function LedScreen() {
         variant="page"
         visible={galleryOpen}
         onClose={() => setGalleryOpen(false)}
-        title="Effects"
-        trailing={<SheetButton title="Done" prominent onPress={() => setGalleryOpen(false)} />}
+        title={tr('Effects')}
+        trailing={<SheetButton title={tr('Done')} prominent onPress={() => setGalleryOpen(false)} />}
       >
         <EffectGallery effects={effects} value={effect} look={look} sim={sim} leds={ledCount ?? 48} animate={animate} onPick={(e) => applyEffect(e, true)} />
       </Sheet>
@@ -667,8 +673,8 @@ export function LedScreen() {
         variant="page"
         visible={paletteFor != null}
         onClose={() => setPaletteFor(null)}
-        title="Palettes"
-        trailing={<SheetButton title="Done" prominent onPress={() => setPaletteFor(null)} />}
+        title={tr('Palettes')}
+        trailing={<SheetButton title={tr('Done')} prominent onPress={() => setPaletteFor(null)} />}
       >
         <PaletteGrid palettes={palettes} value={palette} effect={paletteFor ?? effect} look={look} onChange={pickPalette} />
       </Sheet>
@@ -789,17 +795,17 @@ function PaletteRow({ label, color, speed, animate, onPress }: { label: string; 
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Palette, ${label}. Browse palettes`}
+      accessibilityLabel={tr('Palette, {label}. Browse palettes', { label })}
       style={({ pressed }) => [styles.effectRow, { opacity: pressed ? 0.7 : 1 }]}
     >
       <View style={styles.rowSwatch}>
         <PaletteSwatch color={color} shift={shift} on={false} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>Palette</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{tr('Palette')}</Text>
         <Text numberOfLines={1} style={[styles.effectName, { color: colors.foreground }]}>{label}</Text>
       </View>
-      <Text style={{ color: colors.primary, fontSize: font.size.md, fontWeight: font.weight.medium }}>Browse</Text>
+      <Text style={{ color: colors.primary, fontSize: font.size.md, fontWeight: font.weight.medium }}>{tr('Browse||effects or palettes')}</Text>
       <MaterialIcons name="chevron-right" size={22} color={colors.primary} />
     </Pressable>
   )
@@ -822,7 +828,7 @@ function PaletteGrid({ palettes, value, effect, look, onChange }: { palettes: Le
               onPress={() => onChange(p.name)}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
-              accessibilityLabel={`${p.label} palette`}
+              accessibilityLabel={tr('{label} palette', { label: p.label })}
               style={({ pressed }) => [styles.paletteCell, { opacity: pressed ? 0.7 : 1 }]}
             >
               <PaletteSwatch color={paletteSwatchColor(p.name, effect, look)} shift={0} on={on} />
@@ -1005,7 +1011,7 @@ function ColorField({ label, value, onChange, onCommit }: { label: string; value
             <ColorWheel size={WHEEL_SIZE} value={value} onChange={onChange} onComplete={onCommit} />
           </View>
 
-          <Text style={[styles.presetLabel, { color: colors.mutedForeground }]}>Presets</Text>
+          <Text style={[styles.presetLabel, { color: colors.mutedForeground }]}>{tr('Presets')}</Text>
           <View style={styles.swatches}>
             {SWATCHES.map((c) => {
               const active = c.toUpperCase() === value.toUpperCase()

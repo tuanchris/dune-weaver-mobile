@@ -11,11 +11,12 @@ import { AlignOrientation } from '../../components/AlignOrientation'
 import { useIsRect } from '../../components/RectTable'
 import { SettingsPage, useActiveBase } from './SettingsPage'
 import { radius, spacing, font } from '../../theme'
+import { tr } from '../../i18n'
 
 // Homing modes the firmware exposes via $Sand/HomingMode (mirrors dw).
 const HOMING_MODES: { mode: 'crash' | 'sensor'; label: string; desc: string }[] = [
-  { mode: 'crash', label: 'Crash homing', desc: 'Y axis moves until a physical stop, then theta and rho are set to 0.' },
-  { mode: 'sensor', label: 'Sensor homing', desc: 'Homes both X and Y axes using sensors.' },
+  { mode: 'crash', get label() { return tr('Crash homing') }, get desc() { return tr('Y axis moves until a physical stop, then theta and rho are set to 0.') } },
+  { mode: 'sensor', get label() { return tr('Sensor homing') }, get desc() { return tr('Homes both X and Y axes using sensors.') } },
 ]
 
 interface AxisDraft {
@@ -66,7 +67,7 @@ function sameConfig(a: HomingConfig, b: HomingConfig): boolean {
 export function HomingSettings(): React.JSX.Element {
   const base = useActiveBase()
   return (
-    <SettingsPage title="Homing" table gated>
+    <SettingsPage title={tr('Homing')} table gated>
       {base ? <HomingContent base={base} /> : null}
     </SettingsPage>
   )
@@ -115,7 +116,7 @@ function HomingContent({ base }: { base: string }): React.JSX.Element {
     const prev = homeOnBoot
     setHomeOnBoot(on)
     board.setHomeOnBoot(base, on).catch(() => {
-      toast.error(homingWritable ? 'Could not save home on start' : 'Pause or stop the table to change home on start')
+      toast.error(homingWritable ? tr('Could not save home on start') : tr('Pause or stop the table to change home on start'))
       setHomeOnBoot(prev)
       load()
     })
@@ -125,7 +126,7 @@ function HomingContent({ base }: { base: string }): React.JSX.Element {
     const prev = homingMode
     setHomingMode(mode)
     board.setHomingMode(base, mode).catch(() => {
-      toast.error(homingWritable ? 'Could not save homing mode' : 'Pause or stop the table to change the homing mode')
+      toast.error(homingWritable ? tr('Could not save homing mode') : tr('Pause or stop the table to change the homing mode'))
       setHomingMode(prev)
       load()
     })
@@ -134,7 +135,7 @@ function HomingContent({ base }: { base: string }): React.JSX.Element {
     const deg = (((Math.round(Number(thetaOffset) || 0)) % 360) + 360) % 360 // 0..359
     setThetaOffset(String(deg))
     board.setThetaOffset(base, deg).catch(() => {
-      toast.error(homingWritable ? 'Could not save sensor offset' : 'Pause or stop the table to change the sensor offset')
+      toast.error(homingWritable ? tr('Could not save sensor offset') : tr('Pause or stop the table to change the sensor offset'))
       load()
     })
   }
@@ -142,25 +143,25 @@ function HomingContent({ base }: { base: string }): React.JSX.Element {
   return (
     <View style={{ gap: spacing.md }}>
       <Card>
-        <CardTitle>Startup</CardTitle>
+        <CardTitle>{tr('Startup')}</CardTitle>
         {homeOnBoot != null ? (
           <>
             <View style={[styles.row, { opacity: homingWritable ? 1 : 0.5 }]}>
               <View style={{ flex: 1, paddingRight: spacing.md }}>
-                <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>Home on start</Text>
+                <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>{tr('Home on start')}</Text>
                 <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: 2 }}>
-                  Automatically home the table when it powers on.
+                  {tr('Automatically home the table when it powers on.')}
                 </Text>
               </View>
               <Toggle value={homeOnBoot} onValueChange={toggleHomeOnBoot} disabled={!homingWritable} />
             </View>
             <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: spacing.sm }}>
-              If Auto-play on boot is enabled, the table still homes before starting the playlist.
+              {tr('If Auto-play on boot is enabled, the table still homes before starting the playlist.')}
             </Text>
           </>
         ) : settingsLoaded ? (
           <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-            Update the table's firmware to toggle homing on start.
+            {tr('Update the table\'s firmware to toggle homing on start.')}
           </Text>
         ) : (
           <ActivityIndicator color={colors.primary} style={{ alignSelf: 'flex-start', marginVertical: spacing.xs }} />
@@ -169,7 +170,7 @@ function HomingContent({ base }: { base: string }): React.JSX.Element {
 
       {rect ? null : (
         <Card>
-          <CardTitle>Homing mode</CardTitle>
+          <CardTitle>{tr('Homing mode')}</CardTitle>
           {HOMING_MODES.map(({ mode, label, desc }) => {
             const on = homingMode === mode
             return (
@@ -193,13 +194,13 @@ function HomingContent({ base }: { base: string }): React.JSX.Element {
               <AlignOrientation base={base} />
               {!tableIdle ? (
                 <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: spacing.xs }}>
-                  Aligning moves the ball, so it needs the table stopped — not just paused.
+                  {tr('Aligning moves the ball, so it needs the table stopped — not just paused.')}
                 </Text>
               ) : null}
             </View>
           ) : (
             <View style={{ marginTop: spacing.sm }}>
-              <Text style={[styles.label, { color: colors.foreground }]}>Sensor offset (degrees)</Text>
+              <Text style={[styles.label, { color: colors.foreground }]}>{tr('Sensor offset (degrees)')}</Text>
               <TextInput
                 value={thetaOffset}
                 onChangeText={(t) => setThetaOffset(t.replace(/[^0-9]/g, ''))}
@@ -210,14 +211,14 @@ function HomingContent({ base }: { base: string }): React.JSX.Element {
                 style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground, opacity: homingWritable ? 1 : 0.5 }]}
               />
               <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: spacing.sm }}>
-                Angle the radial arm is offset by — pick a value so it points East.
+                {tr('Angle the radial arm is offset by — pick a value so it points East.')}
               </Text>
             </View>
           )}
 
           {!homingWritable ? (
             <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: spacing.sm }}>
-              Pause or stop the table to change the homing mode or offset.
+              {tr('Pause or stop the table to change the homing mode or offset.')}
             </Text>
           ) : null}
         </Card>
@@ -270,9 +271,9 @@ function SensoredHomingCard({ base, rect, tableIdle }: { base: string; rect: boo
       await board.writeHomingConfig(base, parsed, saved)
       setSaved(parsed)
       setDraft(toDraft(parsed))
-      toast.success('Sensored homing saved')
+      toast.success(tr('Sensored homing saved'))
     } catch {
-      toast.error(tableIdle ? 'Could not save sensored homing settings' : 'Stop the table to save sensored homing settings')
+      toast.error(tableIdle ? tr('Could not save sensored homing settings') : tr('Stop the table to save sensored homing settings'))
     } finally {
       setSaving(false)
     }
@@ -280,12 +281,12 @@ function SensoredHomingCard({ base, rect, tableIdle }: { base: string; rect: boo
 
   const axes: { key: 'x' | 'y'; title: string }[] = rect
     ? [
-        { key: 'x', title: 'X axis' },
-        { key: 'y', title: 'Y axis' },
+        { key: 'x', title: tr('X axis') },
+        { key: 'y', title: tr('Y axis') },
       ]
     : [
-        { key: 'x', title: 'X axis (Theta)' },
-        { key: 'y', title: 'Y axis (Rho)' },
+        { key: 'x', title: tr('X axis (Theta)') },
+        { key: 'y', title: tr('Y axis (Rho)') },
       ]
 
   const inputStyle = [
@@ -295,15 +296,15 @@ function SensoredHomingCard({ base, rect, tableIdle }: { base: string; rect: boo
 
   return (
     <Card>
-      <CardTitle>Sensored homing</CardTitle>
+      <CardTitle>{tr('Sensored homing')}</CardTitle>
       {loading ? (
         <ActivityIndicator color={colors.primary} style={{ alignSelf: 'flex-start', marginVertical: spacing.xs }} />
       ) : loadErr || !draft ? (
         <View style={{ gap: spacing.sm }}>
           <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-            {tableIdle ? 'Could not read sensored homing config from the table.' : 'Stop the table to read sensored homing config.'}
+            {tableIdle ? tr('Could not read sensored homing config from the table.') : tr('Stop the table to read sensored homing config.')}
           </Text>
-          <Button title="Retry" variant="ghost" onPress={loadConfig} style={{ alignSelf: 'flex-start' }} />
+          <Button title={tr('Retry')} variant="ghost" onPress={loadConfig} style={{ alignSelf: 'flex-start' }} />
         </View>
       ) : (
         <View style={{ gap: spacing.md }}>
@@ -355,17 +356,17 @@ function SensoredHomingCard({ base, rect, tableIdle }: { base: string; rect: boo
           })}
 
           <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-            Saving updates config.yaml on the table.
+            {tr('Saving updates config.yaml on the table.')}
           </Text>
 
           {!tableIdle ? (
             <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-              Stop the table to save sensored homing settings.
+              {tr('Stop the table to save sensored homing settings.')}
             </Text>
           ) : null}
 
           <Button
-            title="Save sensored homing"
+            title={tr('Save sensored homing')}
             icon="save"
             loading={saving}
             disabled={!dirty || !tableIdle || saving}

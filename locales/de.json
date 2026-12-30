@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSLocalNetworkUsageDescription": "Dune Weaver findet deinen Sandtisch im lokalen Netzwerk und verbindet sich mit ihm, um Muster zu steuern.",
+    "NSPhotoLibraryUsageDescription": "Mit Dune Weaver kannst du ein Foto als eigenes App-Logo auswählen."
+  }
+}

@@ -10,6 +10,7 @@ import { userMessage } from '../lib/errors'
 import { Button } from './ui'
 import { Sheet } from './Sheet'
 import { radius, spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 const DEG = Math.PI / 180
 const DIAGRAM = 190
@@ -83,9 +84,9 @@ export function AlignOrientation({ base }: { base: string }) {
       setTimeout(refresh, 400)
       if (finish) {
         setOpen(false)
-        toast.success('Orientation set — homing now')
+        toast.success(tr('Orientation set — homing now'))
       } else {
-        toast.success('Homing')
+        toast.success(tr('Homing'))
       }
     } catch (e) {
       toast.error(userMessage(e, 'home the table'))
@@ -97,7 +98,7 @@ export function AlignOrientation({ base }: { base: string }) {
   const toEdge = async () => {
     try {
       await board.moveToPerimeter(base)
-      toast.success('Moving to the edge')
+      toast.success(tr('Moving to the edge'))
     } catch (e) {
       toast.error(userMessage(e, 'move the ball'))
     }
@@ -114,11 +115,11 @@ export function AlignOrientation({ base }: { base: string }) {
   return (
     <View>
       <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginBottom: spacing.sm }}>
-        With crash homing, patterns are oriented by where the arm points when the table homes. Align it once so patterns come out matching their previews.
+        {tr('With crash homing, patterns are oriented by where the arm points when the table homes. Align it once so patterns come out matching their previews.')}
       </Text>
-      <Button title="Align pattern orientation" icon="screen-rotation" variant="secondary" onPress={() => setOpen(true)} />
+      <Button title={tr('Align pattern orientation')} icon="screen-rotation" variant="secondary" onPress={() => setOpen(true)} />
 
-      <Sheet variant="page" visible={open} onClose={close} title="Align orientation">
+      <Sheet variant="page" visible={open} onClose={close} title={tr('Align orientation')}>
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.lg }}>
           {/* Table seen from above, viewer at the bottom. Target = 3 o'clock,
               i.e. theta=0 in the preview frame (dw's "arm points East"). */}
@@ -130,15 +131,15 @@ export function AlignOrientation({ base }: { base: string }) {
               </Svg>
               <View style={[styles.youMarker, { backgroundColor: colors.background, borderColor: colors.border }]}>
                 <MaterialIcons name="person" size={16} color={colors.mutedForeground} />
-                <Text style={{ color: colors.mutedForeground, fontSize: font.size.xs }}>You</Text>
+                <Text style={{ color: colors.mutedForeground, fontSize: font.size.xs }}>{tr('You')}</Text>
               </View>
             </View>
           </View>
 
           {[
-            'Stand where you normally look at the table from.',
-            'Use the arrows to walk the ball around the edge until it sits directly to your RIGHT (the highlighted spot). You can also nudge the arm by hand.',
-            'Tap “Set orientation” — the table homes and locks that in as the pattern reference.',
+            tr('Stand where you normally look at the table from.'),
+            tr('Use the arrows to walk the ball around the edge until it sits directly to your RIGHT (the highlighted spot). You can also nudge the arm by hand.'),
+            tr('Tap “Set orientation” — the table homes and locks that in as the pattern reference.'),
           ].map((step, i) => (
             <View key={i} style={styles.stepRow}>
               <View style={[styles.stepBadge, { backgroundColor: colors.cardElevated, borderColor: colors.border }]}>
@@ -151,9 +152,9 @@ export function AlignOrientation({ base }: { base: string }) {
           {isAlarm ? (
             <View style={{ marginTop: spacing.md }}>
               <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginBottom: spacing.sm }}>
-                The table hasn’t homed since power-on — home it once first so the ball can be moved.
+                {tr('The table hasn’t homed since power-on — home it once first so the ball can be moved.')}
               </Text>
-              <Button title="Home first" icon="home" loading={homing} onPress={() => home(false)} />
+              <Button title={tr('Home first')} icon="home" loading={homing} onPress={() => home(false)} />
             </View>
           ) : (
             <>
@@ -179,12 +180,12 @@ export function AlignOrientation({ base }: { base: string }) {
                 ))}
               </View>
 
-              <Button title="Move ball to the edge" icon="trip-origin" variant="secondary" disabled={!canNudge} onPress={toEdge} style={{ marginTop: spacing.sm }} />
-              <Button title="Set orientation (homes the table)" icon="check" loading={homing} disabled={!canHome} onPress={() => home(true)} style={{ marginTop: spacing.sm }} />
+              <Button title={tr('Move ball to the edge')} icon="trip-origin" variant="secondary" disabled={!canNudge} onPress={toEdge} style={{ marginTop: spacing.sm }} />
+              <Button title={tr('Set orientation (homes the table)')} icon="check" loading={homing} disabled={!canHome} onPress={() => home(true)} style={{ marginTop: spacing.sm }} />
 
               {!canNudge ? (
                 <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: spacing.sm, textAlign: 'center' }}>
-                  The table is busy — stop the current pattern to align.
+                  {tr('The table is busy — stop the current pattern to align.')}
                 </Text>
               ) : null}
             </>

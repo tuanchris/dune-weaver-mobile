@@ -16,6 +16,7 @@ import { log } from '../stores/useAppLog'
 import { roundSize } from '../lib/tableSize'
 // @ts-ignore - shared plain-ESM module
 import { previewStroke } from '../lib/gcodeGeometry.mjs'
+import { tr } from '../i18n'
 
 // dune-weaver-viewer's players on the phone. On a round table it's SAND: the
 // Sand Weaver engine (SandView) simulating the sand the table leaves, after the
@@ -197,15 +198,15 @@ export function PatternPlayer({ name, autoplay, frameWidth, caption = true, onFu
   ) : (
     <PatternThumb name={name} size={width} />
   )
-  const sandNote = `Simulated sand on a ${SAND_LABEL[table]}. The table doesn’t move.`
+  const sandNote = tr('Simulated sand on a {table}. The table doesn’t move.', { table: SAND_LABEL[table] })
   // "Simulating" only while the sand catches up on its own (after a seek): while playing
   // or dragging, the engine paces playback and flips simulating ↔ ready frame by frame.
   const note = !sand
-    ? 'A preview on this phone. The table doesn’t move.'
+    ? tr('A preview on this phone. The table doesn’t move.')
     : sandState.phase === 'clearing'
-      ? 'Clearing the sand first, as the table does…'
+      ? tr('Clearing the sand first, as the table does…')
       : sandState.phase === 'simulating' && !sandState.playing && !dragging
-        ? 'Simulating the sand…'
+        ? tr('Simulating the sand…')
         : sandNote
 
   return (
@@ -214,7 +215,7 @@ export function PatternPlayer({ name, autoplay, frameWidth, caption = true, onFu
         onPress={onFullscreen}
         disabled={!onFullscreen}
         accessibilityRole={onFullscreen ? 'button' : undefined}
-        accessibilityLabel={onFullscreen ? 'Full screen' : undefined}
+        accessibilityLabel={onFullscreen ? tr('Full screen') : undefined}
         style={[styles.frame, frame(frameW), { backgroundColor: colors.card, borderColor: colors.border }]}
       >
         {drawing}
@@ -226,8 +227,8 @@ export function PatternPlayer({ name, autoplay, frameWidth, caption = true, onFu
             ) : (
               <>
                 <MaterialIcons name="error-outline" size={28} color={colors.mutedForeground} />
-                <Text style={{ color: colors.foreground, fontWeight: font.weight.medium, textAlign: 'center' }}>Couldn’t draw this pattern</Text>
-                <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, textAlign: 'center' }}>Tap play to try again.</Text>
+                <Text style={{ color: colors.foreground, fontWeight: font.weight.medium, textAlign: 'center' }}>{tr('Couldn’t draw this pattern')}</Text>
+                <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, textAlign: 'center' }}>{tr('Tap play to try again.')}</Text>
               </>
             )}
           </View>
@@ -238,7 +239,7 @@ export function PatternPlayer({ name, autoplay, frameWidth, caption = true, onFu
           <Pressable
             onPress={toggle}
             accessibilityRole="button"
-            accessibilityLabel={isPlaying ? 'Pause preview' : 'Play preview'}
+            accessibilityLabel={isPlaying ? tr('Pause preview') : tr('Play preview')}
             style={({ pressed }) => [styles.round, { borderColor: colors.border, backgroundColor: pressed ? colors.cardElevated : colors.card }]}
           >
             {busy ? (
@@ -257,7 +258,7 @@ export function PatternPlayer({ name, autoplay, frameWidth, caption = true, onFu
               sandRef.current?.speed(next)
             }}
             accessibilityRole="button"
-            accessibilityLabel={`Preview speed, ${speed} times`}
+            accessibilityLabel={tr('Preview speed, {speed} times', { speed })}
             style={({ pressed }) => [styles.speed, { borderColor: colors.border, backgroundColor: pressed ? colors.cardElevated : colors.card }]}
           >
             <Text style={{ color: colors.foreground, fontFamily: font.family.mono, fontSize: font.size.sm }}>{`${speed}×`}</Text>
@@ -266,7 +267,7 @@ export function PatternPlayer({ name, autoplay, frameWidth, caption = true, onFu
             <Pressable
               onPress={onFullscreen}
               accessibilityRole="button"
-              accessibilityLabel="Full screen"
+              accessibilityLabel={tr('Full screen')}
               style={({ pressed }) => [styles.round, { borderColor: colors.border, backgroundColor: pressed ? colors.cardElevated : colors.card }]}
             >
               <MaterialIcons name="fullscreen" size={24} color={colors.foreground} />

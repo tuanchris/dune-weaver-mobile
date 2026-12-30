@@ -3,6 +3,10 @@
     "name": "Dune Weaver",
     "slug": "dune-weaver-mobile",
     "scheme": "duneweaver",
+    "locales": {
+      "de": "./locales/de.json",
+      "fr": "./locales/fr.json"
+    },
     "version": "1.5.1",
     "orientation": "portrait",
     "icon": "./assets/dw-logo.png",
@@ -68,6 +72,7 @@
       "expo-font",
       "expo-web-browser",
       ["expo-secure-store", { "faceIDPermission": false }],
+      ["expo-localization", { "supportedLocales": ["en", "de", "fr"] }],
       "expo-background-task",
       ["expo-notifications", { "enableRemoteNotifications": false, "icon": "./assets/android-icon-monochrome.png", "color": "#816135" }]
     ],

@@ -21,6 +21,7 @@ import { stopAndSettle, stopFirstWarning } from '../lib/stopFirst'
 import { Button, Card, IconButton } from './ui'
 import { Sheet } from './Sheet'
 import { radius, spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 type CardState = 'loading' | 'ok' | 'unsupported' | 'offline'
 
@@ -136,12 +137,12 @@ export function WifiCard({ base }: { base: string | null }) {
     // goes and stops it by hand.
     const warn = stopFirstWarning(useStatus.getState().status)
     Alert.alert(
-      'Connect table to Wi-Fi',
-      `${warn}Connect the table to “${target}”? It restarts and joins that network (~1 minute). If that isn’t the Wi-Fi this phone is on, join it afterwards to keep controlling the table.`,
+      tr('Connect table to Wi-Fi'),
+      tr('{warn}Connect the table to “{target}”? It restarts and joins that network (~1 minute). If that isn’t the Wi-Fi this phone is on, join it afterwards to keep controlling the table.', { warn, target }),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: tr('Cancel'), style: 'cancel' },
         {
-          text: 'Connect',
+          text: tr('Connect'),
           onPress: async () => {
             setStage('saving')
             try {
@@ -149,16 +150,16 @@ export function WifiCard({ base }: { base: string | null }) {
               const outcome = await connectTableToWifi(base, target, password, setStage)
               finishPicker()
               if (outcome === 'connected') {
-                toast.success(`Table is on “${target}”`)
+                toast.success(tr('Table is on “{target}”', { target }))
               } else {
                 Alert.alert(
-                  'Table not back yet',
-                  `The table restarted but hasn’t reappeared on this network.\n\n• If “${target}” is a different Wi-Fi, join it with this phone — the app re-finds the table automatically.\n• If the password was wrong, the table’s own “${info.ap_ssid}” hotspot comes back — join it to try again.`
+                  tr('Table not back yet'),
+                  tr('The table restarted but hasn’t reappeared on this network.\n\n• If “{target}” is a different Wi-Fi, join it with this phone — the app re-finds the table automatically.\n• If the password was wrong, the table’s own “{ap_ssid}” hotspot comes back — join it to try again.', { target, ap_ssid: info.ap_ssid })
                 )
               }
               void load()
             } catch (e) {
-              toast.error((e as Error).message || 'Could not save Wi-Fi settings')
+              toast.error((e as Error).message || tr('Could not save Wi-Fi settings'))
             } finally {
               setStage(null)
             }
@@ -174,12 +175,12 @@ export function WifiCard({ base }: { base: string | null }) {
     // the running pattern just in the case that actually ends it.
     const warn = info.mode === 'sta' ? stopFirstWarning(useStatus.getState().status) : ''
     Alert.alert(
-      'Use standalone hotspot',
-      `${warn}The table stops using home Wi-Fi and broadcasts its own network “${info.ap_ssid}” instead. To control it, join that network with this phone.${info.mode === 'sta' ? ' The table restarts now.' : ''}`,
+      tr('Use standalone hotspot'),
+      `${warn}${tr('The table stops using home Wi-Fi and broadcasts its own network “{ssid}” instead. To control it, join that network with this phone.', { ssid: info.ap_ssid })}${info.mode === 'sta' ? ` ${tr('The table restarts now.')}` : ''}`,
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: tr('Cancel'), style: 'cancel' },
         {
-          text: 'Switch',
+          text: tr('Switch'),
           onPress: async () => {
             setStandaloneBusy(true)
             try {
@@ -191,15 +192,15 @@ export function WifiCard({ base }: { base: string | null }) {
                 // moment the phone joins it.
                 if (activeId && !isDemoBase(base)) updateBase(activeId, WIFI_AP_BASE)
                 Alert.alert(
-                  'Switching to hotspot',
-                  `The table is restarting into its own Wi-Fi network. Join “${info.ap_ssid}” in this phone’s Wi-Fi settings — the app is already pointed at the hotspot address (${WIFI_AP_BASE.replace(/^https?:\/\//, '')}).`
+                  tr('Switching to hotspot'),
+                  tr('The table is restarting into its own Wi-Fi network. Join “{ap_ssid}” in this phone’s Wi-Fi settings — the app is already pointed at the hotspot address ({https}).', { ap_ssid: info.ap_ssid, https: WIFI_AP_BASE.replace(/^https?:\/\//, '') })
                 )
               } else {
-                toast.success('Standalone mode is on')
+                toast.success(tr('Standalone mode is on'))
               }
               void load()
             } catch (e) {
-              toast.error((e as Error).message || 'Could not switch to standalone mode')
+              toast.error((e as Error).message || tr('Could not switch to standalone mode'))
             } finally {
               setStandaloneBusy(false)
             }
@@ -212,13 +213,13 @@ export function WifiCard({ base }: { base: string | null }) {
   if (!base) return null
 
   const modeTitle =
-    info?.mode === 'sta' ? 'Home Wi-Fi'
-    : info?.mode === 'standalone' ? 'Standalone hotspot'
-    : 'Setup hotspot'
+    info?.mode === 'sta' ? tr('Home Wi-Fi')
+    : info?.mode === 'standalone' ? tr('Standalone hotspot')
+    : tr('Setup hotspot')
   const modeDetail =
-    info?.mode === 'sta' ? `Connected to “${info.sta_ssid}”`
-    : info?.mode === 'standalone' ? `The table broadcasts “${info?.ap_ssid}” and stays off home Wi-Fi.`
-    : `Home Wi-Fi isn’t connected — the table broadcasts “${info?.ap_ssid}” for setup.`
+    info?.mode === 'sta' ? tr('Connected to “{sta_ssid}”', { sta_ssid: info.sta_ssid })
+    : info?.mode === 'standalone' ? tr('The table broadcasts “{ap_ssid}” and stays off home Wi-Fi.', { ap_ssid: info?.ap_ssid })
+    : tr('Home Wi-Fi isn’t connected — the table broadcasts “{ap_ssid}” for setup.', { ap_ssid: info?.ap_ssid })
   const modeIcon: keyof typeof MaterialIcons.glyphMap =
     info?.mode === 'sta' ? 'wifi' : info?.mode === 'standalone' ? 'wifi-tethering' : 'wifi-tethering-error'
 
@@ -227,21 +228,21 @@ export function WifiCard({ base }: { base: string | null }) {
       {state === 'loading' ? (
         <View style={styles.row}>
           <ActivityIndicator size="small" color={colors.mutedForeground} />
-          <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>Checking the table’s Wi-Fi…</Text>
+          <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{tr('Checking the table’s Wi-Fi…')}</Text>
         </View>
       ) : state === 'unsupported' ? (
         <View style={{ gap: spacing.sm }}>
           <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-            Wi-Fi controls need firmware v0.1.8 or newer.
+            {tr('Wi-Fi controls need firmware v0.1.8 or newer.')}
           </Text>
-          <Button title="Update firmware" icon="system-update-alt" variant="secondary" onPress={() => navigation.navigate('Firmware')} />
+          <Button title={tr('Update firmware')} icon="system-update-alt" variant="secondary" onPress={() => navigation.navigate('Firmware')} />
         </View>
       ) : state === 'offline' ? (
         <View style={{ gap: spacing.sm }}>
           <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-            Couldn’t reach the table to read its Wi-Fi state.
+            {tr('Couldn’t reach the table to read its Wi-Fi state.')}
           </Text>
-          <Button title="Retry" icon="refresh" variant="secondary" onPress={() => { setState('loading'); void load() }} />
+          <Button title={tr('Retry')} icon="refresh" variant="secondary" onPress={() => { setState('loading'); void load() }} />
         </View>
       ) : info ? (
         <View style={{ gap: spacing.md }}>
@@ -255,19 +256,19 @@ export function WifiCard({ base }: { base: string | null }) {
 
           {info.fail ? (
             <Text style={{ color: colors.destructive, fontSize: font.size.sm }}>
-              Couldn’t join “{info.sta_ssid}”: {info.fail}
+              {tr('Couldn’t join “{sta_ssid}”: {fail}', { sta_ssid: info.sta_ssid, fail: info.fail })}
             </Text>
           ) : null}
 
           <Button
-            title={info.mode === 'sta' ? 'Change Wi-Fi network' : 'Connect to home Wi-Fi'}
+            title={info.mode === 'sta' ? tr('Change Wi-Fi network') : tr('Connect to home Wi-Fi')}
             icon="wifi-password"
             variant="secondary"
             onPress={openPicker}
           />
           {info.mode !== 'standalone' ? (
             <Button
-              title="Use standalone hotspot"
+              title={tr('Use standalone hotspot')}
               icon="wifi-tethering"
               variant="ghost"
               loading={standaloneBusy}
@@ -275,7 +276,7 @@ export function WifiCard({ base }: { base: string | null }) {
             />
           ) : null}
           <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-            Standalone mode lets the table run without a router — it makes its own Wi-Fi network you join directly.
+            {tr('Standalone mode lets the table run without a router — it makes its own Wi-Fi network you join directly.')}
           </Text>
         </View>
       ) : null}
@@ -287,7 +288,7 @@ export function WifiCard({ base }: { base: string | null }) {
         visible={pickerOpen}
         onClose={closePicker}
         dismissible={!stage}
-        title="Connect to Wi-Fi"
+        title={tr('Connect to Wi-Fi')}
         trailing={
           <IconButton
             icon="refresh"
@@ -301,11 +302,11 @@ export function WifiCard({ base }: { base: string | null }) {
           {scanning ? (
             <View style={[styles.row, { paddingVertical: spacing.md }]}>
               <ActivityIndicator size="small" color={colors.mutedForeground} />
-              <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>Scanning for networks…</Text>
+              <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{tr('Scanning for networks…')}</Text>
             </View>
           ) : networks.length === 0 ? (
             <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, paddingVertical: spacing.md }}>
-              No networks found — move the table closer to the router and rescan.
+              {tr('No networks found — move the table closer to the router and rescan.')}
             </Text>
           ) : (
             <FlatList
@@ -325,7 +326,7 @@ export function WifiCard({ base }: { base: string | null }) {
                         {item.ssid}
                       </Text>
                       {!item.secure ? (
-                        <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>Open network — not supported</Text>
+                        <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{tr('Open network — not supported')}</Text>
                       ) : null}
                     </View>
                     {item.secure ? <MaterialIcons name="lock" size={16} color={colors.mutedForeground} /> : null}
@@ -341,7 +342,7 @@ export function WifiCard({ base }: { base: string | null }) {
             onChangeText={setSsid}
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="Network name (or pick one above)"
+            placeholder={tr('Network name (or pick one above)')}
             placeholderTextColor={colors.mutedForeground}
             editable={!stage}
             style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground }]}
@@ -355,7 +356,7 @@ export function WifiCard({ base }: { base: string | null }) {
               secureTextEntry={!showPw}
               textContentType="none"
               autoComplete="off"
-              placeholder="Password (8–64 characters)"
+              placeholder={tr('Password (8–64 characters)')}
               placeholderTextColor={colors.mutedForeground}
               editable={!stage}
               style={[styles.input, { flex: 1, backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground }]}
@@ -369,7 +370,7 @@ export function WifiCard({ base }: { base: string | null }) {
           </View>
 
           <Button
-            title={stage === 'saving' ? 'Sending…' : stage === 'rebooting' ? 'Restarting table…' : 'Connect table'}
+            title={stage === 'saving' ? tr('Sending…') : stage === 'rebooting' ? tr('Restarting table…') : tr('Connect table')}
             icon={stage ? undefined : 'wifi'}
             loading={stage != null}
             disabled={!ssidOk || !passwordOk}
@@ -377,7 +378,7 @@ export function WifiCard({ base }: { base: string | null }) {
           />
           {stage === 'rebooting' ? (
             <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, textAlign: 'center' }}>
-              Keep the app open — waiting for the table to come back (~1 minute).
+              {tr('Keep the app open — waiting for the table to come back (~1 minute).')}
             </Text>
           ) : null}
         </View>

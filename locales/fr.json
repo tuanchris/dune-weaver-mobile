@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSLocalNetworkUsageDescription": "Dune Weaver trouve votre table de sable sur le réseau local et s’y connecte pour contrôler les motifs.",
+    "NSPhotoLibraryUsageDescription": "Dune Weaver vous permet de choisir une photo comme logo personnalisé de l’app."
+  }
+}

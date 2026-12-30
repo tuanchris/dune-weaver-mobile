@@ -7,6 +7,7 @@ import { useTheme } from '../stores/useTheme'
 import { IconButton } from './ui'
 import type { TabNav } from '../navigation'
 import { radius, spacing, font } from '../theme'
+import { tr, trn } from '../i18n'
 
 /**
  * Browse header nudge: some patterns on the table render as a blank placeholder
@@ -30,7 +31,7 @@ export function MissingPreviewsBanner({ missing }: { missing: number }) {
     <Pressable
       onPress={() => navigation.navigate('Settings', { screen: 'Patterns', initial: false })}
       accessibilityRole="button"
-      accessibilityLabel={`${missing} patterns have no thumbnail. Open pattern previews in Settings`}
+      accessibilityLabel={trn(missing, '{n} patterns have no thumbnail. Open pattern previews in Settings', '{n} patterns have no thumbnail. Open pattern previews in Settings')}
       style={({ pressed }) => [
         styles.wrap,
         { backgroundColor: colors.cardElevated, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
@@ -40,16 +41,16 @@ export function MissingPreviewsBanner({ missing }: { missing: number }) {
       <MaterialIcons name="image-not-supported" size={22} color={colors.primary} />
       <View style={styles.copy}>
         <Text style={[styles.title, { color: colors.foreground }]}>
-          {missing} pattern{missing === 1 ? '' : 's'} without a thumbnail
+          {trn(missing, '{n} pattern without a thumbnail', '{n} patterns without a thumbnail')}
         </Text>
         <Text style={[styles.body, { color: colors.mutedForeground }]}>
-          Tap to open Settings and sync previews from the table.
+          {tr('Tap to open Settings and sync previews from the table.')}
         </Text>
       </View>
       {/* Nested Pressable — wins the touch over the row, like the grid's heart badge. */}
       <IconButton
         icon="close"
-        label="Dismiss preview reminder"
+        label={tr('Dismiss preview reminder')}
         size={20}
         color={colors.mutedForeground}
         onPress={() => dismiss(missing)}
