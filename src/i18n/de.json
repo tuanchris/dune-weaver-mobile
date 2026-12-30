@@ -477,7 +477,7 @@
   "Firmware installed ({version})": "Firmware installiert ({version})",
   "Firmware update failed": "Firmware-Update fehlgeschlagen",
   "Which board is this table?": "Welche Platine hat dieser Tisch?",
-  "This firmware is too old to say which chip it has, and each needs its own image. Most tables are ESP32; the MKS DLC32 MAX is an ESP32-S3. A wrong pick is rejected safely — just try again with the other one.": "Diese Firmware ist zu alt, um zu melden, welchen Chip sie hat, und jeder braucht sein eigenes Image. Die meisten Tische haben einen ESP32; die MKS DLC32 MAX hat einen ESP32-S3. Eine falsche Wahl wird gefahrlos abgelehnt – versuch es dann einfach mit dem anderen.",
+  "This firmware is too old to say which chip it has, and each needs its own image. Most tables are ESP32; the MKS DLC32 MAX is an ESP32-S3. A wrong pick is rejected safely — just try again with the other one.": "Diese Firmware ist zu alt, um zu melden, welchen Chip sie hat, und jeder braucht sein eigenes Image. Die meisten Tische haben einen ESP32; der MKS DLC32 MAX hat einen ESP32-S3. Eine falsche Wahl wird gefahrlos abgelehnt – versuch es dann einfach mit dem anderen.",
   "ESP32 (most tables)": "ESP32 (die meisten Tische)",
   "ESP32-S3 (DLC32 MAX)": "ESP32-S3 (DLC32 MAX)",
   "The table restarts when it finishes (~1 minute). Keep the app open and don't power off the table.": "Der Tisch startet am Ende neu (~1 Minute). Lass die App geöffnet und schalte den Tisch nicht aus.",
