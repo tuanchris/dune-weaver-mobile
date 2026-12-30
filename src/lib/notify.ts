@@ -171,7 +171,7 @@ export function explainRestricted(): void {
 }
 
 /**
- * Ask once (usePrefs.hubNotifyAsked) whether to turn on new-pattern
+ * Ask once a round (usePrefs.hubNotifyAsked, HUB_ASK_ROUND) whether to turn on new-pattern
  * notifications, at a plan owner's first launch with the hub reachable, or just
  * after signing in (`active`, App.tsx). Through 1.5.1 it waited for the Pattern
  * Hub tab or the account page. Our question comes first
@@ -191,7 +191,7 @@ export function useAskHubNotify(active: boolean): void {
 async function askHubNotify(): Promise<void> {
   const prefs = usePrefs.getState()
   if (prefs.hubNotifyAsked || prefs.notifyHub) return
-  prefs.setHubNotifyAsked() // first: shown once, whatever the answer
+  prefs.setHubNotifyAsked() // first: shown once a round, whatever the answer
   const perm = await Notifications.getPermissionsAsync()
   // Refused in the system's Settings: asking would do nothing. The switch still says how.
   if (!perm.granted && !perm.canAskAgain) return

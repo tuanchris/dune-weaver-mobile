@@ -9,6 +9,7 @@ import { IBMPlexMono_400Regular, IBMPlexMono_500Medium } from '@expo-google-font
 
 import { AppTabs } from './src/components/AppTabs'
 import { NowPlayingPane, NowPlayingSheet } from './src/components/NowPlayingBar'
+import { useAnySheetOpen } from './src/components/Sheet'
 import { Toaster } from './src/components/Toaster'
 import { Onboarding } from './src/components/Onboarding'
 import { PreviewGenerator } from './src/components/PreviewGenerator'
@@ -103,9 +104,10 @@ function App() {
   // A tap on a notification (lib/notify.ts) opens what it's about.
   const [navReady, setNavReady] = useState(false)
   useNotificationTaps(navReady)
-  // Plan owners are asked once about new-pattern notifications: at launch, or on signing in.
+  // Plan owners are asked once a round about new-pattern notifications: at launch, or on signing in.
   const hubOwner = useHubOwnerOnline()
-  useAskHubNotify(navReady && hubOwner)
+  const sheetOpen = useAnySheetOpen()
+  useAskHubNotify(navReady && hubOwner && !sheetOpen)
 
   // Hydrate persisted state on launch.
   useEffect(() => {

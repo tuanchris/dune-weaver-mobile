@@ -44,6 +44,11 @@ const CASES = [
   ['clear_from_in.thr', 236, 236],
 ]
 for (const [name, w, h] of CASES) {
+  // CI has no G-code patterns: dwcx-patterns is private (scripts/ci-setup.mjs).
+  if (process.env.CI && name.endsWith('.gcode') && !fs.existsSync(path.join(ROOT, 'assets/gcode', name))) {
+    console.log(`${name}: SKIPPED, not in CI`)
+    continue
+  }
   const p = await playbackPath(name, w, h)
   check(!!p, `${name}: no path`)
   if (!p) continue

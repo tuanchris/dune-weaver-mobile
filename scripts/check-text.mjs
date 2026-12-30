@@ -43,7 +43,10 @@ for (const ch of T.SYMBOL_IDS) {
   assert.deepEqual(T.layoutText({ text: ch, frame: FRAMES[0] }).missing, [], `symbol ${ch}: missing when typed`)
 }
 
-for (const font of T.FONT_IDS) {
+// SHARD=i/n (1-based) checks every nth font, so CI can run n shares at once.
+const [shard, shards] = (process.env.SHARD ?? '1/1').split('/').map(Number)
+assert.ok(shard >= 1 && shard <= shards && shards <= T.FONT_IDS.length, `SHARD=${process.env.SHARD}: not i/n`)
+for (const font of T.FONT_IDS.filter((_, i) => i % shards === shard - 1)) {
   const f = T.FONTS[font]
   for (const [ch, g] of Object.entries(f.glyphs)) {
     if (f.outline) {

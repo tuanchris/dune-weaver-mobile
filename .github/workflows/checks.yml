@@ -1,0 +1,74 @@
+name: Checks
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: dune-weaver-mobile
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: dune-weaver-mobile, persist-credentials: false }
+      # gen-geometry reads the pattern library from this sibling.
+      - uses: actions/checkout@v7
+        with: { repository: tuanchris/dune-weaver, path: dune-weaver, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: dune-weaver-mobile/package-lock.json }
+      - run: npm ci
+      - run: node scripts/ci-setup.mjs
+      - run: npm run gen-geometry
+      - run: npx tsc --noEmit
+      - run: npm run check-hub-auth
+      - run: npm run check-playback
+      - name: check-text, four shares at once
+        run: |
+          pids=()
+          for i in 1 2 3 4; do SHARD=$i/4 npm run check-text & pids+=($!); done
+          for pid in "${pids[@]}"; do wait "$pid"; done
+
+  # The release build, as R8 leaves it, on an emulator: it opens, and table discovery survives.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      CRASH_SYMBOLS: 'off'
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: dune-weaver-mobile, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { repository: tuanchris/dune-weaver, path: dune-weaver, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: dune-weaver-mobile/package-lock.json }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: npm ci
+      - run: node scripts/ci-setup.mjs
+      - run: npm run gen-geometry
+      - run: npx expo prebuild --platform android --no-install
+      - run: ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64
+        working-directory: dune-weaver-mobile/android
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          working-directory: dune-weaver-mobile
+          script: |
+            npm run check-android-launch -- android/app/build/outputs/apk/release/app-release.apk
+            npm run check-android-discovery -- android/app/build/outputs/apk/release/app-release.apk
