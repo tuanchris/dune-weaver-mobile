@@ -12,6 +12,8 @@ Point-in-time notes. Durable rules live in AGENTS.md / CLAUDE.md.
   and one more ask about pattern notifications for plan owners who have them off.
 - **Order** (owner, 2026-12-30): Android first, then iPhone and desktop at the same version.
   Android versionCode 40: 39 is the German and French test on Play's internal track.
+- **iPhone**: the release build compiles with dynamic frameworks (Xcode 27.3), opens on the Duo simulator and
+  reaches Crashlytics; not tried on a device. The App Privacy label must be uploaded before it goes out.
 - **Test crash**: a throwaway build's crash reached Crashlytics from the emulator. A network whose DNS
   blocks `crashlyticsreports-pa.googleapis.com` (the owner's does) gets no reports through; the
   phone keeps them and sends them from another network.
