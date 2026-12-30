@@ -1,6 +1,8 @@
 import { registerRootComponent } from 'expo';
 
 import App from './App';
+// Crash reports: loading it hooks JS errors, so it comes before the rest of the app's own code.
+import './src/lib/crashReports';
 // Defines the notification check's background task at startup (TaskManager needs it in global scope).
 import './src/lib/notify';
 

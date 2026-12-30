@@ -1,9 +1,9 @@
 // Settings card: diagnostics. "View logs" opens a sheet showing the TABLE's
 // runtime log first (/sand_log — the board's ~8 KB RAM ring, fetched on
 // demand; it's lost when the table reboots) with the app's own event ring
-// (useAppLog) on a second tab. Nothing is collected or uploaded
-// automatically; data leaves the phone only through the user's explicit
-// share of the visible log.
+// (useAppLog) on a second tab. The logs are never uploaded: they leave the
+// phone only through the user's explicit share of the visible one. Crash
+// reports (lib/crashReports.ts) are separate, and switched off here.
 
 import React, { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native'
@@ -16,7 +16,8 @@ import { collectTableLog, RESTART_MARKER } from '../lib/tableLogSync'
 import { useTheme } from '../stores/useTheme'
 import { toast } from '../stores/useToast'
 import { userMessage } from '../lib/errors'
-import { Button, Card, IconButton } from './ui'
+import { CRASH_REPORTS_SUPPORTED, crashReportsOn, setCrashReports } from '../lib/crashReports'
+import { Button, Card, IconButton, Toggle } from './ui'
 import { Sheet } from './Sheet'
 import { radius, spacing, font } from '../theme'
 
@@ -121,9 +122,10 @@ export function DiagnosticsCard({ base }: { base: string | null }) {
   return (
     <Card>
       <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginBottom: spacing.md }}>
-        The table’s runtime log (read from the table when you open it) and this app’s own event log. Nothing leaves this phone unless you share it.
+        The table’s runtime log (read from the table when you open it) and this app’s own event log. The logs stay on this phone unless you share them.
       </Text>
       <Button title="View logs" icon="receipt-long" variant="secondary" onPress={openSheet} />
+      {CRASH_REPORTS_SUPPORTED && <CrashReportsRow />}
 
       {/* Log viewer sheet. The body is a plain View (not a Pressable — a
           Pressable wrapper competed with the ScrollView for the drag gesture
@@ -229,7 +231,31 @@ export function DiagnosticsCard({ base }: { base: string | null }) {
   )
 }
 
+function CrashReportsRow(): React.JSX.Element {
+  const colors = useTheme((s) => s.colors)
+  const [on, setOn] = useState(crashReportsOn)
+  const flip = (next: boolean): void => {
+    setOn(next)
+    setCrashReports(next).catch((e: unknown) => {
+      setOn(!next)
+      toast.error(userMessage(e, 'change crash reports'))
+    })
+  }
+  return (
+    <View style={styles.crashRow}>
+      <View style={{ flex: 1, paddingRight: spacing.md }}>
+        <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>Send crash reports</Text>
+        <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
+          When the app crashes, what went wrong and the phone’s model go to Dune Weaver through Google Firebase, which also counts how often the app is opened. Your account and tables aren’t included.
+        </Text>
+      </View>
+      <Toggle value={on} onValueChange={flip} />
+    </View>
+  )
+}
+
 const styles = StyleSheet.create({
+  crashRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36, marginTop: spacing.md },
   body: { flex: 1, paddingHorizontal: spacing.lg },
   tabs: { flex: 1, flexDirection: 'row', gap: spacing.sm },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

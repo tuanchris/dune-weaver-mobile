@@ -171,12 +171,12 @@ export function explainRestricted(): void {
 }
 
 /**
- * Ask once (usePrefs.hubNotifyAsked) whether to turn on new-pattern
- * notifications, the first time a plan owner sees the Pattern Hub tab or
- * Settings › duneweaver.com signed in (`active`): just after signing in, or on
- * the first visit after this update. Our question comes first because the
- * system's can be asked only once; "Notify me" then asks it. A beat late, so a
- * finished sign-in's window is gone before the alert.
+ * Ask once a round (usePrefs.hubNotifyAsked, HUB_ASK_ROUND) whether to turn on new-pattern
+ * notifications, at a plan owner's first launch with the hub reachable, or just
+ * after signing in (`active`, App.tsx). Through 1.5.1 it waited for the Pattern
+ * Hub tab or the account page. Our question comes first
+ * because the system's can be asked only once; "Notify me" then asks it. A beat
+ * late, so a finished sign-in's window is gone before the alert.
  */
 export function useAskHubNotify(active: boolean): void {
   const asked = usePrefs((s) => s.hubNotifyAsked)
@@ -191,7 +191,7 @@ export function useAskHubNotify(active: boolean): void {
 async function askHubNotify(): Promise<void> {
   const prefs = usePrefs.getState()
   if (prefs.hubNotifyAsked || prefs.notifyHub) return
-  prefs.setHubNotifyAsked() // first, so the other screen's ask (both may be up) stands down
+  prefs.setHubNotifyAsked() // first: shown once a round, whatever the answer
   const perm = await Notifications.getPermissionsAsync()
   // Refused in the system's Settings: asking would do nothing. The switch still says how.
   if (!perm.granted && !perm.canAskAgain) return

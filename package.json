@@ -8,6 +8,8 @@
     "@expo-google-fonts/ibm-plex-mono": "^0.4.1",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-native-firebase/app": "27.2.0",
+    "@react-native-firebase/crashlytics": "27.2.0",
     "@react-navigation/bottom-tabs": "^7.21.0",
     "@react-navigation/native": "^7.5.1",
     "@react-navigation/native-stack": "^7.21.0",
@@ -37,7 +39,7 @@
     "react-native-screens": "~4.30.1",
     "react-native-svg": "15.16.0",
     "react-native-webview": "14.0.1",
-    "react-native-zeroconf": "^0.14.0",
+    "react-native-zeroconf": "^0.17.7",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
@@ -56,7 +58,8 @@
     "gen-sand": "node scripts/gen-sand.mjs",
     "gen-sand-previews": "node scripts/gen-sand-previews.mjs",
     "check-sand-shim": "node scripts/check-sand-shim.mjs",
-    "check-android-launch": "sh scripts/check-android-launch.sh"
+    "check-android-launch": "sh scripts/check-android-launch.sh",
+    "check-android-discovery": "sh scripts/check-android-discovery.sh"
   },
   "private": true
 }
