@@ -440,7 +440,7 @@ export function LedScreen() {
           </AnimatedLedRing>
           <View style={styles.heroCaption}>
             <Text numberOfLines={1} style={[styles.heroTitle, { color: colors.foreground }]}>
-              {isOn ? effectLabel(active) : tr('Off')}
+              {isOn ? effectLabel(active) : tr('Off||LEDs')}
             </Text>
             <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
               {powerBlocked ? tr('Still Sands quiet hours') : isOn ? `${override === 'run' ? `${tr('While playing')} · ` : override === 'idle' ? `${tr('While idle')} · ` : ''}${asPercent255(brightness)}` : tr('Tap the button to turn on')}

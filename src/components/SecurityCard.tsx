@@ -82,7 +82,7 @@ export function SecurityCard({ base }: { base: string }) {
     Alert.alert(tr('Remove password'), tr('Unlock the table so anyone on this Wi-Fi can control it?'), [
       { text: tr('Cancel'), style: 'cancel' },
       {
-        text: tr('Remove'),
+        text: tr('Remove||the password'),
         style: 'destructive',
         onPress: async () => {
           setBusy(true)

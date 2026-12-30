@@ -142,7 +142,7 @@ export interface LedEffectDef {
 
 /** Our own LED effects, in the firmware's order (ids 0..38). */
 const OWN_EFFECTS: LedEffectDef[] = [
-  { name: 'off', get label() { return tr('Off') }, uses: { speed: false } },
+  { name: 'off', get label() { return tr('Off||LEDs') }, uses: { speed: false } },
   { name: 'static', label: 'Static', uses: { color: true, speed: false } },
   { name: 'rainbow', label: 'Rainbow', uses: { palette: true, intensity: 'Size' } },
   { name: 'breathe', label: 'Breathe', uses: { palette: 'wled', color: true } },

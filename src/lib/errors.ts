@@ -43,7 +43,7 @@ export function userMessage(e: unknown, doing: string, params?: Record<string, s
   // $Sand/Password lock (firmware ≥ v0.1.11): control routes answer 401
   // without the right key.
   if (/http 401|password required/.test(m)) {
-    return `${what} — ${tr('this table is password-protected. Enter its password in Settings → Security.')}`
+    return `${what} — ${tr('this table is password-protected. Enter its password in Settings → Password.')}`
   }
 
   // The firmware answers uploads on a dead/absent/unformatted card with
