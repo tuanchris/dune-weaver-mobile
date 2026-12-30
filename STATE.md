@@ -2,6 +2,13 @@
 
 Point-in-time notes. Durable rules live in AGENTS.md / CLAUDE.md.
 
+## 2026-12-30: 1.5.3 — German and French (testers only, NOT released)
+
+- **What**: 1.5.2 plus the app in German and French (`feat/i18n`). The owner asked for it on
+  TestFlight and Play's internal track only; the public release waits for the testers.
+- **Android**: versionCode 42 for the internal track, over 41 (the same languages on 1.5.2).
+- **Not checked**: the French by a native speaker; a real phone or table.
+
 ## 2026-12-30: 1.5.2 — table search crash, crash reports, notification ask (prepared, NOT released)
 
 - **Why**: Play's user-perceived crash rate was 5.65% over 28 days (limit 1.09%). Most of it is

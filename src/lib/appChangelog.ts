@@ -21,6 +21,12 @@ export interface AppReleaseNote {
 
 export const APP_CHANGELOG: AppReleaseNote[] = [
   {
+    version: '1.5.3',
+    notes: [
+      '• The app is now in German and French. It follows your phone’s language, and you can change it in Settings',
+    ].join('\n'),
+  },
+  {
     version: '1.5.2',
     notes: [
       '• Android: the app no longer closes by itself while it looks for your table on the network',

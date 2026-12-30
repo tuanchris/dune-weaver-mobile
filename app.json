@@ -7,7 +7,7 @@
       "de": "./locales/de.json",
       "fr": "./locales/fr.json"
     },
-    "version": "1.5.2",
+    "version": "1.5.3",
     "orientation": "portrait",
     "icon": "./assets/dw-logo.png",
     "userInterfaceStyle": "automatic",
