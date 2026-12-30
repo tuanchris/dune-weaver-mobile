@@ -114,6 +114,7 @@ export function ControlScreen(): React.JSX.Element {
     : status.state !== 'Idle' ? tr('Wait until it’s idle')
     : null
   const canPosition = !lockReason
+  const longHome = tr('Home').length > 8
 
   const stateWord =
     receiving ? tr('Receiving')
@@ -192,9 +193,9 @@ export function ControlScreen(): React.JSX.Element {
               </Text>
             ) : null}
           </View>
-          {/* Three across only fit short words: “Referenzfahrt” takes the first line to itself. */}
+          {/* “Referenzfahrt” needs more than half the row, and with Unlock there too, a line to itself. */}
           <View style={[styles.row, { flexWrap: 'wrap' }]}>
-            <Button title={tr('Home')} icon="home" variant={moving ? 'secondary' : 'primary'} flex style={isAlarm && tr('Home').length > 8 ? { flexBasis: '100%' } : undefined} disabled={busy || syncing || receiving || !online} onPress={() => act(() => { assertNotSyncing(); return board.home(base) }, tr('Homing'), 'home the table')} />
+            <Button title={tr('Home')} icon="home" variant={moving ? 'secondary' : 'primary'} flex={!longHome} style={longHome ? { flexBasis: isAlarm ? '100%' : 'auto' } : undefined} disabled={busy || syncing || receiving || !online} onPress={() => act(() => { assertNotSyncing(); return board.home(base) }, tr('Homing'), 'home the table')} />
             {isAlarm ? (
               <Button title={tr('Unlock')} icon="lock-open" variant="secondary" flex disabled={busy} onPress={() => act(() => board.unlock(base), tr('Unlocked'), 'unlock the table')} />
             ) : null}

@@ -37,7 +37,7 @@ import { SCROLL_BOTTOM_PAD, thumbGrid, useScreenWidth } from '../lib/layout'
 import { Sheet, useAnySheetOpen } from '../components/Sheet'
 import { FullscreenPlayer } from '../components/FullscreenPlayer'
 import { radius, spacing, font } from '../theme'
-import { tr, trn } from '../i18n'
+import { tr, trn, useLang } from '../i18n'
 
 // The clear run before a single pattern (dw's "Pre-Execution Action"). Random is
 // a playlist-only mode, so it's left out here.
@@ -473,6 +473,7 @@ export function BrowseScreen() {
   }
   // Play works for anything on the table, and for library patterns by sending them first.
   const canPlay = selOnTable || selInLibrary
+  const lang = useLang((s) => s.lang)
   const filterLabel = filterOptions.find((o) => o.key === filter)?.label ?? ''
   // Which tiles aren't on the table — only once we know what IS on it.
   const tableKnown = patterns.length > 0
@@ -591,7 +592,7 @@ export function BrowseScreen() {
                   style={[styles.filterRow, { backgroundColor: on ? colors.cardElevated : 'transparent' }]}
                 >
                   <MaterialIcons name={icon} size={20} color={colors.mutedForeground} />
-                  <Text style={[styles.filterLabel, { color: colors.foreground }]}>{label}</Text>
+                  <Text style={[styles.filterLabel, { color: colors.foreground }, (icon === 'sell' || icon === 'folder' || lang === 'en') && styles.titleCase]}>{label}</Text>
                   {count != null || (fav && hasFavorites) ? (
                     <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, fontFamily: font.family.mono }}>
                       {count ?? Object.keys(favorites).length}
@@ -888,7 +889,9 @@ const styles = StyleSheet.create({
   favBadge: { position: 'absolute', top: -2, right: -2, width: 26, height: 26, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   filterList: { gap: 2, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52, borderRadius: radius.md, paddingHorizontal: spacing.md },
-  filterLabel: { flex: 1, fontSize: font.size.md, fontWeight: font.weight.medium, textTransform: 'capitalize' },
+  filterLabel: { flex: 1, fontSize: font.size.md, fontWeight: font.weight.medium },
+  // Tags, folder names and English labels; German and French don't capitalize every word.
+  titleCase: { textTransform: 'capitalize' },
   control: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: spacing.md, minHeight: 44 },
   searchInput: { flex: 1, fontSize: font.size.md, paddingVertical: 0 },

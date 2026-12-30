@@ -151,7 +151,7 @@ export function Sheet({ visible, onClose, dismissible = true, variant = 'fit', t
       {title ? (
         <Text numberOfLines={2} style={[styles.title, { color: colors.foreground }]}>{title}</Text>
       ) : null}
-      <View style={[styles.side, styles.sideEnd, !title && { flex: 0 }]}>
+      <View style={[styles.side, styles.sideEnd, !title && { flex: 0, minWidth: 0 }]}>
         {trailing ?? (title ? <HeaderIcon icon="close" label={tr('Close')} onPress={onClose} /> : null)}
       </View>
     </View>
@@ -283,7 +283,7 @@ export function SheetButton({ title, onPress, prominent, disabled, loading }: { 
       {loading ? (
         <ActivityIndicator size="small" color={fg} />
       ) : (
-        <Text style={{ color: fg, fontSize: font.size.md, fontWeight: prominent ? font.weight.semibold : font.weight.medium }}>{title}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: fg, fontSize: font.size.md, fontWeight: prominent ? font.weight.semibold : font.weight.medium }}>{title}</Text>
       )}
     </Pressable>
   )
@@ -304,8 +304,9 @@ const styles = StyleSheet.create({
   },
   grabber: { width: 36, height: 5, borderRadius: 2.5, alignSelf: 'center', marginTop: spacing.sm, marginBottom: spacing.xs },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, minHeight: 52 },
-  side: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md }, // gap: keeps a neighbour's hitSlop off the icon beside it
+  // The sides share what the title leaves, so long buttons (Abbrechen · Erstellen) fit and the title stays centred.
+  side: { flex: 1, minWidth: '23%', flexDirection: 'row', alignItems: 'center', gap: spacing.md }, // gap: keeps a neighbour's hitSlop off the icon beside it
   sideEnd: { justifyContent: 'flex-end' },
-  title: { flex: 2, textAlign: 'center', fontSize: font.size.lg, fontWeight: font.weight.semibold },
+  title: { flexShrink: 1, textAlign: 'center', fontSize: font.size.lg, fontWeight: font.weight.semibold },
   btn: { minHeight: 34, paddingHorizontal: spacing.xs, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 })

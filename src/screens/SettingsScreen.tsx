@@ -443,7 +443,7 @@ function NavRow({
       <View style={styles.navValue}>
         {badge ? <View style={[styles.badgeDot, { backgroundColor: notification }]} /> : null}
         {value ? (
-          <Text numberOfLines={1} style={{ color: badge ? colors.foreground : colors.mutedForeground, fontSize: font.size.md, flexShrink: 1 }}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: badge ? colors.foreground : colors.mutedForeground, fontSize: font.size.md, flexShrink: 1 }}>
             {value}
           </Text>
         ) : null}

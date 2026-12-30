@@ -36,9 +36,12 @@ import { HUB_TABLES, hubTable, hubTableLabel, type HubTable } from '../lib/table
 import { NotMemberError, SignedOutError, refreshAccount, signIn, signOut, useHubAccount } from '../lib/hubAuth'
 import { useAskHubNotify } from '../lib/notify'
 import { radius, spacing, font } from '../theme'
-import { tr, trn } from '../i18n'
+import { tr, trn, useLang } from '../i18n'
 
-const mb = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`
+const mb = (bytes: number) => {
+  const n = (bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)
+  return tr('{n} MB', { n: useLang.getState().lang === 'en' ? n : n.replace('.', ',') })
+}
 // Coarse on purpose: the rate swings file to file, so finer steps would jitter.
 const timeLeft = (ms: number) => {
   const min = Math.round(ms / 60_000)

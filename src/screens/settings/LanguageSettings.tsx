@@ -15,6 +15,8 @@ export function LanguageSettings(): React.JSX.Element {
   const setPref = useLang((s) => s.setPref)
   // Each language under its own name, whatever the app is in now.
   const options: { value: LangPref; label: string }[] = [{ value: 'system', label: tr('Same as this phone') }, ...LANGUAGES]
+  // languageLabel()'s text, listed here because the scan skips src/i18n:
+  // i18n: 'Language'
   return (
     <SettingsPage title={languageLabel()}>
       <Card>

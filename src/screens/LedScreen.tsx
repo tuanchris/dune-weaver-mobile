@@ -599,7 +599,7 @@ export function LedScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>{label}</Text>
                   <Text style={{ color: set && saved === 'off' ? colors.destructive : colors.mutedForeground, fontSize: font.size.sm }}>
-                    {!set ? tr('Not set') : saved === 'off' ? tr('Off — the LEDs stay dark') : effectLabel(saved)}
+                    {!set ? tr('Not set||LED effect') : saved === 'off' ? tr('Off — the LEDs stay dark') : effectLabel(saved)}
                   </Text>
                 </View>
                 <Button title={tr('Save current')} variant="secondary" onPress={() => saveHook(which)} />
