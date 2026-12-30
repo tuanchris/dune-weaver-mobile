@@ -26,10 +26,10 @@ import { useAutoRelocate } from './src/lib/relocate'
 import { useTableLogSync } from './src/lib/tableLogSync'
 import { useFavoritesPlaylistSync } from './src/lib/favoritesPlaylist'
 import { useCatalogRefreshOnIdle } from './src/lib/catalogRefresh'
-import { useHubAutoSync, useNewHubPatterns, useSettlePendingTableSync } from './src/lib/patternHub'
+import { useHubAutoSync, useHubOwnerOnline, useNewHubPatterns, useSettlePendingTableSync } from './src/lib/patternHub'
 import { useHubAuthLinks } from './src/lib/hubAuth'
 import { initAppLog, log } from './src/stores/useAppLog'
-import { syncNotifyTask, useNotificationTaps } from './src/lib/notify'
+import { syncNotifyTask, useAskHubNotify, useNotificationTaps } from './src/lib/notify'
 import { navigationRef } from './src/navigation'
 
 /**
@@ -103,6 +103,9 @@ function App() {
   // A tap on a notification (lib/notify.ts) opens what it's about.
   const [navReady, setNavReady] = useState(false)
   useNotificationTaps(navReady)
+  // Plan owners are asked once about new-pattern notifications: at launch, or on signing in.
+  const hubOwner = useHubOwnerOnline()
+  useAskHubNotify(navReady && hubOwner)
 
   // Hydrate persisted state on launch.
   useEffect(() => {

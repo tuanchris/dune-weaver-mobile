@@ -323,6 +323,19 @@ export function useHubVisible(): boolean {
   return launched || admin
 }
 
+/** A plan owner on a round table, with the hub read this session: who is asked
+ * about new-pattern notifications (lib/notify.ts useAskHubNotify). The read
+ * proves the phone is online, which switching them on needs. The saved travel
+ * is a rectangle's, before its first status says so. */
+export function useHubOwnerOnline(): boolean {
+  const read = useLaunch((s) => s.patterns !== null)
+  const member = useHubAccount((s) => s.state === 'member')
+  const saved = useBoards((s) => !!s.getActive()?.travel)
+  const visible = useHubVisible()
+  const rect = useIsRect()
+  return read && member && visible && !rect && !saved
+}
+
 async function download(url: string): Promise<Uint8Array> {
   const res = await binaryFetch(url)
   if (!res.ok) throw new Error(`Download failed (HTTP ${res.status})`)

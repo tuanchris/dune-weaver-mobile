@@ -161,8 +161,10 @@ The official `dune-weaver` repo (sibling `../dune-weaver`) has a Python/FastAPI 
   opt-in switches, off by default — "Notify me about new patterns" (Settings › duneweaver.com's
   Pattern Hub card, plan owners where the hub shows) and "Notify me about updates" (Settings ›
   Firmware). A plan owner is also ASKED once (`useAskHubNotify`, `usePrefs.hubNotifyAsked`)
-  the first time they see the hub tab or Settings › duneweaver.com signed in (just after signing
-  in, or the first visit after the update): our own alert first ("Get notified about new
+  at launch (App.tsx; owner's call, 2026-12-30, for retention: through 1.5.1 it waited for the hub tab
+  or Settings › duneweaver.com), or just after signing in, and only once the session's catalog read
+  worked (`useHubOwnerOnline`: switching on needs the network, so an offline launch doesn't use up
+  the ask), on a round table: our own alert first ("Get notified about new
   patterns?" · Not now / Notify me), since the system's prompt can be shown only once; Notify me
   = switching it on. Skipped when the system has already refused (`canAskAgain` false).
   Switching one on asks for permission, registers ONE `expo-background-task` task
