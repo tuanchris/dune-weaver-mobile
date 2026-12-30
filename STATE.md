@@ -2,6 +2,21 @@
 
 Point-in-time notes. Durable rules live in AGENTS.md / CLAUDE.md.
 
+## 2026-12-30: 1.5.2 — table search crash, crash reports, notification ask (prepared, NOT released)
+
+- **Why**: Play's user-perceived crash rate was 5.65% over 28 days (limit 1.09%). Most of it is
+  `ServiceQueryReply` in `libjdns_sd_embedded.so`: react-native-zeroconf 0.14.0 used a search after
+  the app had ended it. Fixed by 0.17.7; `npm run check-android-discovery` crashes the old library
+  and passes the new one.
+- **Also in it**: Firebase Crashlytics without Analytics (Settings › Diagnostics switches it off)
+  and one more ask about pattern notifications for plan owners who have them off.
+- **Order** (owner, 2026-12-30): Android first, then iPhone and desktop at the same version.
+  Android versionCode 40: 39 is the German and French test on Play's internal track.
+- **Test crash**: a throwaway build's crash reached Crashlytics from the emulator. A network whose DNS
+  blocks `crashlyticsreports-pa.googleapis.com` (the owner's does) gets no reports through; the
+  phone keeps them and sends them from another network.
+- **Not fixed**: one user's `TextAttributeProps.getLetterSpacing` exception on 1.5.1.
+
 ## 2026-12-13: 1.5.1 — Android opens again (Play only)
 
 - **Customer report** (Android crash dialog, same day as 1.5.0): reproduced on the Pixel 8

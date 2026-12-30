@@ -9,6 +9,7 @@ import { IBMPlexMono_400Regular, IBMPlexMono_500Medium } from '@expo-google-font
 
 import { AppTabs } from './src/components/AppTabs'
 import { NowPlayingPane, NowPlayingSheet } from './src/components/NowPlayingBar'
+import { useAnySheetOpen } from './src/components/Sheet'
 import { Toaster } from './src/components/Toaster'
 import { Onboarding } from './src/components/Onboarding'
 import { PreviewGenerator } from './src/components/PreviewGenerator'
@@ -26,10 +27,10 @@ import { useAutoRelocate } from './src/lib/relocate'
 import { useTableLogSync } from './src/lib/tableLogSync'
 import { useFavoritesPlaylistSync } from './src/lib/favoritesPlaylist'
 import { useCatalogRefreshOnIdle } from './src/lib/catalogRefresh'
-import { useHubAutoSync, useNewHubPatterns, useSettlePendingTableSync } from './src/lib/patternHub'
+import { useHubAutoSync, useHubOwnerOnline, useNewHubPatterns, useSettlePendingTableSync } from './src/lib/patternHub'
 import { useHubAuthLinks } from './src/lib/hubAuth'
 import { initAppLog, log } from './src/stores/useAppLog'
-import { syncNotifyTask, useNotificationTaps } from './src/lib/notify'
+import { syncNotifyTask, useAskHubNotify, useNotificationTaps } from './src/lib/notify'
 import { navigationRef } from './src/navigation'
 import { useLang } from './src/i18n'
 
@@ -110,6 +111,10 @@ function App() {
   // A tap on a notification (lib/notify.ts) opens what it's about.
   const [navReady, setNavReady] = useState(false)
   useNotificationTaps(navReady)
+  // Plan owners are asked once a round about new-pattern notifications: at launch, or on signing in.
+  const hubOwner = useHubOwnerOnline()
+  const sheetOpen = useAnySheetOpen()
+  useAskHubNotify(navReady && hubOwner && !sheetOpen)
 
   // Hydrate persisted state on launch.
   useEffect(() => {

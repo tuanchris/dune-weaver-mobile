@@ -11,7 +11,7 @@ adb logcat -b crash -c
 adb shell am force-stop "$PKG"
 adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
 perl -e 'select undef, undef, undef, 15'
-CRASH=$(adb logcat -b crash -d | grep -A30 "Process: $PKG" || true)
+CRASH=$(adb logcat -b crash -d | grep -A30 -e "Process: $PKG" -e ">>> $PKG <<<" || true)
 if [ -n "$CRASH" ] || ! adb shell pidof "$PKG" >/dev/null; then
   echo "FAIL: $PKG crashed or exited"
   echo "$CRASH" | head -40

@@ -92,7 +92,6 @@
   "Couldn’t read the table log": "Das Tischprotokoll konnte nicht gelesen werden",
   "Dune Weaver diagnostics": "Dune-Weaver-Diagnose",
   "Couldn’t share the log": "Das Protokoll konnte nicht geteilt werden",
-  "The table’s runtime log (read from the table when you open it) and this app’s own event log. Nothing leaves this phone unless you share it.": "Das Laufzeitprotokoll des Tisches (wird beim Öffnen vom Tisch gelesen) und das eigene Ereignisprotokoll dieser App. Nichts verlässt dieses Handy, solange du es nicht teilst.",
   "View logs": "Protokolle ansehen",
   "Table": "Tisch",
   "App ({n})": "App ({n})",
@@ -1155,5 +1154,9 @@
   "Dot distance": "Punktabstand",
   "Outer Y freq.": "Äußere Y-Frequenz",
   "Off||LEDs": "Aus",
-  "Remove||the password": "Entfernen"
+  "Remove||the password": "Entfernen",
+  "The table’s runtime log (read from the table when you open it) and this app’s own event log. The logs stay on this phone unless you share them.": "Das Laufzeitprotokoll des Tisches (wird beim Öffnen vom Tisch gelesen) und das eigene Ereignisprotokoll dieser App. Die Protokolle bleiben auf diesem Handy, solange du sie nicht teilst.",
+  "Send crash reports": "Absturzberichte senden",
+  "When the app crashes, what went wrong and the phone’s model go to Dune Weaver through Google Firebase, which also counts how often the app is opened. Your account and tables aren’t included.": "Wenn die App abstürzt, gehen die Absturzursache und das Handymodell über Google Firebase an Dune Weaver. Firebase zählt außerdem, wie oft die App geöffnet wird. Dein Konto und deine Tische sind nicht enthalten.",
+  "Couldn’t change crash reports": "Die Einstellung für Absturzberichte konnte nicht geändert werden"
 }

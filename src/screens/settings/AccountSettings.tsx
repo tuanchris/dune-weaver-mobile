@@ -12,7 +12,6 @@ import { SITE, refreshAccount, signIn, signOut, useHubAccount } from '../../lib/
 import { Button, Card, CardTitle, Toggle } from '../../components/ui'
 import { SettingsPage } from './SettingsPage'
 import { NotifyToggle } from '../../components/NotifyToggle'
-import { useAskHubNotify } from '../../lib/notify'
 import { spacing, font } from '../../theme'
 import { tr } from '../../i18n'
 
@@ -28,8 +27,6 @@ export function AccountSettings(): React.JSX.Element {
   const hubVisible = useHubVisible()
   const rect = useIsRect()
   const showHub = hubVisible && !rect
-  // Signed in here as a plan owner: offer new-pattern notifications (once; the hub tab asks too).
-  useAskHubNotify(showHub && state === 'member')
   // Re-read on every visit: a plan bought on the site since, or a launch that
   // was offline (still 'unknown'), shows here without restarting the app.
   useFocusEffect(

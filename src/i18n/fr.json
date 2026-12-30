@@ -92,7 +92,6 @@
   "Couldn’t read the table log": "Impossible de lire le journal de la table",
   "Dune Weaver diagnostics": "Diagnostic Dune Weaver",
   "Couldn’t share the log": "Impossible de partager le journal",
-  "The table’s runtime log (read from the table when you open it) and this app’s own event log. Nothing leaves this phone unless you share it.": "Le journal d’exécution de la table (lu sur la table quand vous l’ouvrez) et le journal d’événements de cette app. Rien ne quitte ce téléphone, sauf si vous le partagez.",
   "View logs": "Voir les journaux",
   "Table": "Table",
   "App ({n})": "App ({n})",
@@ -1155,5 +1154,9 @@
   "Dot distance": "Distance entre les points",
   "Outer Y freq.": "Fréquence Y externe",
   "Off||LEDs": "Éteint",
-  "Remove||the password": "Supprimer"
+  "Remove||the password": "Supprimer",
+  "The table’s runtime log (read from the table when you open it) and this app’s own event log. The logs stay on this phone unless you share them.": "Le journal d’exécution de la table (lu sur la table quand vous l’ouvrez) et le journal d’événements de cette app. Les journaux restent sur ce téléphone, sauf si vous les partagez.",
+  "Send crash reports": "Envoyer les rapports de plantage",
+  "When the app crashes, what went wrong and the phone’s model go to Dune Weaver through Google Firebase, which also counts how often the app is opened. Your account and tables aren’t included.": "Quand l’app plante, la cause du plantage et le modèle du téléphone sont envoyés à Dune Weaver via Google Firebase, qui compte aussi le nombre d’ouvertures de l’app. Votre compte et vos tables n’y figurent pas.",
+  "Couldn’t change crash reports": "Impossible de modifier le réglage des rapports de plantage"
 }

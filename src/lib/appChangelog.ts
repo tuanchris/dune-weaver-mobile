@@ -21,6 +21,14 @@ export interface AppReleaseNote {
 
 export const APP_CHANGELOG: AppReleaseNote[] = [
   {
+    version: '1.5.2',
+    notes: [
+      '• Android: the app no longer closes by itself while it looks for your table on the network',
+      '• New-pattern notifications: if you have a Dune Weaver plan and they’re off, the app asks you once whether to turn them on',
+      '• Crash reports: if the phone app crashes, it sends a report to Dune Weaver so we can fix it. You can switch this off in Settings › Diagnostics',
+    ].join('\n'),
+  },
+  {
     version: '1.5.1',
     notes: [
       '• Android: 1.5.0 closed as soon as it opened. It opens again, with everything 1.5.0 added',

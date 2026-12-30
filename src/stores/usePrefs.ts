@@ -6,6 +6,10 @@ import type { HubTable } from '../lib/tableSize'
 
 const KEY = 'dw_prefs_v1'
 
+/** The round of the "Get notified about new patterns?" ask. Raise it to ask everyone still
+ * without notifications once more, a "Not now" included. Round 1 (1.5.0, 1.5.1) saved `true`. */
+export const HUB_ASK_ROUND = 2
+
 export type PauseUnit = 'sec' | 'min' | 'hr'
 
 /** Per-playlist playback options, remembered locally (the firmware only holds a
@@ -50,7 +54,7 @@ interface Persisted {
   notifyFw?: boolean
   hubNotified?: string[]
   fwNotified?: string
-  hubNotifyAsked?: boolean
+  hubNotifyAsked?: boolean | number
 }
 
 interface PrefsStore {
@@ -137,7 +141,7 @@ interface PrefsStore {
   /** The firmware release last notified (or out when it was switched on). */
   fwNotified: string | null
   setFwNotified: (version: string) => void
-  /** A plan owner was asked once whether to get new-pattern notifications (lib/notify.ts
+  /** A plan owner was asked this round (HUB_ASK_ROUND) whether to get new-pattern notifications (lib/notify.ts
    * useAskHubNotify). True until prefs load, so it never asks before they have. */
   hubNotifyAsked: boolean
   setHubNotifyAsked: () => void
@@ -145,6 +149,7 @@ interface PrefsStore {
 }
 
 export const usePrefs = create<PrefsStore>((set, get) => {
+  let askedRound = 0 // the last round answered, as saved
   const save = () => {
     const { clearMode, playlistPrefs, favorites, favSynced, previewNagDismissedCount, showPrereleaseFirmware, hubAuto, hubSeen, hubShown, hubTags, hubPreviews, hubVersions, hubLaunched, createHintSeen, notifyHub, notifyFw, hubNotified, fwNotified, hubNotifyAsked } = get()
     AsyncStorage.setItem(
@@ -168,7 +173,7 @@ export const usePrefs = create<PrefsStore>((set, get) => {
         notifyFw,
         hubNotified,
         fwNotified: fwNotified ?? undefined,
-        hubNotifyAsked,
+        hubNotifyAsked: hubNotifyAsked ? HUB_ASK_ROUND : askedRound,
       } satisfies Persisted),
     ).catch(() => {})
   }
@@ -268,6 +273,7 @@ export const usePrefs = create<PrefsStore>((set, get) => {
         const raw = await AsyncStorage.getItem(KEY)
         if (raw) {
           const data: Partial<Persisted> = JSON.parse(raw)
+          askedRound = Number(data.hubNotifyAsked ?? 0)
           set({
             clearMode: data.clearMode ?? 'adaptive',
             playlistPrefs: data.playlistPrefs ?? {},
@@ -287,7 +293,7 @@ export const usePrefs = create<PrefsStore>((set, get) => {
             notifyFw: data.notifyFw ?? false,
             hubNotified: data.hubNotified ?? [],
             fwNotified: data.fwNotified ?? null,
-            hubNotifyAsked: data.hubNotifyAsked ?? false,
+            hubNotifyAsked: askedRound >= HUB_ASK_ROUND,
           })
         } else set({ createHintSeen: false, hubNotifyAsked: false })
       } catch {

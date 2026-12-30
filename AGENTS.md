@@ -160,9 +160,11 @@ The official `dune-weaver` repo (sibling `../dune-weaver`) has a Python/FastAPI 
   `expo-notifications` with `enableRemoteNotifications: false`, so no push entitlement): two
   opt-in switches, off by default — "Notify me about new patterns" (Settings › duneweaver.com's
   Pattern Hub card, plan owners where the hub shows) and "Notify me about updates" (Settings ›
-  Firmware). A plan owner is also ASKED once (`useAskHubNotify`, `usePrefs.hubNotifyAsked`)
-  the first time they see the hub tab or Settings › duneweaver.com signed in (just after signing
-  in, or the first visit after the update): our own alert first ("Get notified about new
+  Firmware). A plan owner is also ASKED once a round (`useAskHubNotify`, `usePrefs.hubNotifyAsked`; `HUB_ASK_ROUND` = 2 asks everyone still without them once more, a 1.5.x "Not now" included)
+  at launch (App.tsx; owner's call, 2026-12-30, for retention: through 1.5.1 it waited for the hub tab
+  or Settings › duneweaver.com), or just after signing in, and only once the session's catalog read
+  worked (`useHubOwnerOnline`: switching on needs the network, so an offline launch doesn't use up
+  the ask), with no sheet open, on a round table: our own alert first ("Get notified about new
   patterns?" · Not now / Notify me), since the system's prompt can be shown only once; Notify me
   = switching it on. Skipped when the system has already refused (`canAskAgain` false).
   Switching one on asks for permission, registers ONE `expo-background-task` task
@@ -900,11 +902,20 @@ thumbnails from the card's **preview bundle** instead — see the previewSync bu
   collection time (boot anchored to wall clock via `status.uptime`, monotonic-clamped), so the
   viewer shows wall-clock time AND uptime; pre-v2 lines and markers have `ts: null`. This outlives
   the board's ~8 KB RAM ring, which is lost on every table reboot. The app ring is the second
-  tab; the share icon exports the VISIBLE tab through the system share sheet. Nothing is uploaded
-  automatically, which keeps diagnostics off the App Privacy label (since hub sign-in, the label
-  must list the duneweaver.com account's email, for app functionality, and nothing else).
+  tab; the share icon exports the VISIBLE tab through the system share sheet. The LOGS are never
+  uploaded: they hold table names and addresses. Crash reports are separate, next bullet.
   (`/sand_bootlog`/`/sand_coredump` are no longer fetched; their `board.ts` helpers remain as
   API-surface mirrors.)
+- **Crash reports** (`src/lib/crashReports.ts`; Firebase Crashlytics through
+  `@react-native-firebase`, NO Analytics; phone only, `crashReports.web.ts` is empty): loaded first
+  in `index.ts`, on by default in release builds, off in development, switched in Settings ›
+  Diagnostics. JS and native crashes both. Never add a user id, custom keys or log lines. It puts
+  Crash Data and Other Diagnostic Data (not linked, no tracking) on the App Privacy label beside
+  the duneweaver.com account's email (`fastlane/app_privacy_details.json`), and Play's Data safety
+  form needs the same. The config files are `firebase/google-services.json` and
+  `firebase/GoogleService-Info.plist`; a build fails without them. `plugins/withCrashlyticsSymbols.js`
+  uploads the native libraries' symbols with each Android release build; `CRASH_SYMBOLS=off` skips
+  it, for CI and test builds. iOS needs `useFrameworks: dynamic` (v27 is Swift Package Manager only).
 - **Favorites** are LOCAL (`usePrefs.favorites`, persisted; keyed by `patternKey` so they apply
   across tables, like previews) — a FluidNC table has no backend to hold them, and the dw web FE's
   Favorites-playlist convention targets the Pi backend, not the firmware. They are additionally
@@ -1252,14 +1263,20 @@ thumbnails from the card's **preview bundle** instead — see the previewSync bu
   files (`AppTabs.web.tsx`), so an iOS bundle doesn't cover it. This repo can't export web itself
   (no `react-dom`/`react-native-web`; the desktop metro config resolves this source against its own
   node_modules), and desktop's `npm run web` writes to the desktop app's own `dist/`. There are no
-  unit tests; the checks are `npm run check-playback` (`scripts/check-playback-path.mjs`:
+  unit tests; the checks, which CI runs too except check-sand-shim (`.github/workflows/checks.yml`, on every push
+  to main and pull request), are `npm run check-playback` (`scripts/check-playback-path.mjs`:
   the Fast-preview path on real bundled patterns — run it after touching `lib/playbackPath.ts`),
   `npm run check-text` (`scripts/check-text.mjs`: the text generator on every font, table shape,
   layout and style — run it after touching `src/lib/sandText`), `npm run check-hub-auth` (`scripts/check-hub-auth.mjs`: PKCE and the refresh/sign-out
   rules — run it after touching `lib/hubAuth.ts` or `lib/pkce.mjs`), and `npm run check-sand-shim`
   (`scripts/check-sand-shim.mjs`, headless Chrome — run it after touching `lib/floatLinearShim.mjs`
   or after `npm run gen-sand`), and before every Android release `npm run check-android-launch`
-  (see "Android R8 is ON").
+  (see "Android R8 is ON") and `npm run check-android-discovery -- <apk>`: it runs the mDNS library
+  inside the release apk on an attached device or emulator and ends 200 searches while their answers arrive, with freed
+  memory filled with junk (react-native-zeroconf 0.14.0 fails it: 1.5.1's top crash on Play). Run it
+  after any react-native-zeroconf change. CI builds a release apk and runs both on an emulator, with stand-in Firebase
+  config from `scripts/ci-setup.mjs` (it overwrites `firebase/`; never run it here) and no G-code
+  patterns, because dwcx-patterns is private.
 - **Native tab bar** (`src/components/AppTabs.tsx`, iOS + Android): `createNativeBottomTabNavigator`
   from `@react-navigation/bottom-tabs/unstable` — an UNSTABLE API; re-check it after any
   react-navigation / react-native-screens upgrade.
