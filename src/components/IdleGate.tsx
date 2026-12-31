@@ -44,6 +44,7 @@ import { toast } from '../stores/useToast'
 import { userMessage } from '../lib/errors'
 import { Button } from './ui'
 import { radius, spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 export function IdleGate({ children }: { children: React.ReactNode }) {
   const receiving = useReceiving()
@@ -93,7 +94,7 @@ export function IdleGateBanner({ base }: { base: string | null }) {
       <View style={[styles.banner, { backgroundColor: colors.cardElevated, borderColor: colors.border }]}>
         <MaterialIcons name="cloud-upload" size={18} color={colors.live} />
         <Text style={{ color: colors.foreground, fontSize: font.size.sm, flex: 1 }}>
-          The table is receiving patterns. Settings open again when the sync is done.
+          {tr('The table is receiving patterns. Settings open again when the sync is done.')}
         </Text>
       </View>
     )
@@ -104,7 +105,7 @@ export function IdleGateBanner({ base }: { base: string | null }) {
     setWorking(what)
     try {
       await (what === 'pause' ? board.pause(base) : board.stop(base))
-      toast.success(what === 'pause' ? 'Paused' : 'Stopped')
+      toast.success(what === 'pause' ? tr('Paused') : tr('Stopped'))
       setTimeout(() => void useStatus.getState().refresh(), 400)
     } catch (e) {
       toast.error(userMessage(e, what === 'pause' ? 'pause the table' : 'stop the table'))
@@ -123,13 +124,13 @@ export function IdleGateBanner({ base }: { base: string | null }) {
       <Text style={{ color: colors.foreground, fontSize: font.size.sm, flex: 1 }}>
         {locked
           ? held
-            ? 'Paused — this firmware still locks settings until the table is stopped.'
+            ? tr('Paused — this firmware still locks settings until the table is stopped.')
             : canPause
-              ? 'Table running — pause it to change settings.'
-              : 'Table running — settings locked.'
+              ? tr('Table running — pause it to change settings.')
+              : tr('Table running — settings locked.')
           : canPause
-            ? 'Between patterns — pause to keep settings open.'
-            : 'Between patterns — settings lock again when the next one starts.'}
+            ? tr('Between patterns — pause to keep settings open.')
+            : tr('Between patterns — settings lock again when the next one starts.')}
       </Text>
       {/* ONE button, and it's Pause wherever pausing would help: it opens these
           settings without ending the run, so pairing it with Stop only invites
@@ -137,7 +138,7 @@ export function IdleGateBanner({ base }: { base: string | null }) {
           help — already held, or firmware too old to unlock on a hold. */}
       {canPause ? (
         <Button
-          title="Pause"
+          title={tr('Pause')}
           icon="pause"
           variant="secondary"
           loading={working === 'pause'}
@@ -145,7 +146,7 @@ export function IdleGateBanner({ base }: { base: string | null }) {
         />
       ) : (
         <Button
-          title="Stop"
+          title={tr('Stop')}
           icon="stop"
           variant="destructive"
           loading={working === 'stop'}

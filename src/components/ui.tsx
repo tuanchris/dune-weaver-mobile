@@ -5,6 +5,7 @@ import { Sheet } from './Sheet'
 import { useTheme } from '../stores/useTheme'
 import { useScrollLock } from '../stores/useScrollLock'
 import { radius, spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 type Variant = 'primary' | 'secondary' | 'destructive' | 'ghost'
 
@@ -160,11 +161,13 @@ export function Segmented<T extends string>({
             onPress={() => onChange(o.value)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={o.dot ? `${o.label}, new` : undefined}
+            accessibilityLabel={o.dot ? tr('{label}, new', { label: o.label }) : undefined}
             style={[styles.segment, fill && styles.segmentFill, on && { backgroundColor: colors.primary }]}
           >
             <Text
               numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
               style={{ flexShrink: 1, color: on ? colors.primaryForeground : colors.foreground, fontSize: font.size.sm, fontWeight: on ? font.weight.semibold : font.weight.regular }}
             >
               {o.label}
@@ -199,7 +202,7 @@ export function Select<T extends string>({
         style={[styles.select, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}
       >
         <Text style={{ color: current ? colors.foreground : colors.mutedForeground, fontSize: font.size.md, flex: 1 }} numberOfLines={2}>
-          {current?.label ?? placeholder ?? 'Select'}
+          {current?.label ?? placeholder ?? tr('Select')}
         </Text>
         <MaterialIcons name="expand-more" size={22} color={colors.mutedForeground} />
       </Pressable>
@@ -356,7 +359,7 @@ const styles = StyleSheet.create({
     minHeight: 46,
   },
   btnInner: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  btnText: { fontSize: font.size.md, fontWeight: font.weight.semibold },
+  btnText: { fontSize: font.size.md, fontWeight: font.weight.semibold, flexShrink: 1, textAlign: 'center' },
   card: {
     borderRadius: radius.lg,
     borderWidth: 1,

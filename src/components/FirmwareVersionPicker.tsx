@@ -16,6 +16,7 @@ import { Button, Toggle } from './ui'
 import { Sheet } from './Sheet'
 import { Notes, notesSummary } from './ReleaseNotesSheet'
 import { radius, spacing, font } from '../theme'
+import { dateLocale, tr, trn } from '../i18n'
 
 /** -1 = older than current, 0 = same, 1 = newer, null = can't tell. */
 function relativeTo(version: string, current: string | null | undefined): -1 | 0 | 1 | null {
@@ -29,7 +30,7 @@ function relativeTo(version: string, current: string | null | undefined): -1 | 0
 function fmtDate(iso?: string): string {
   if (!iso) return ''
   const d = new Date(iso)
-  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(dateLocale(), { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 export function FirmwareVersionPicker({
@@ -96,7 +97,7 @@ export function FirmwareVersionPicker({
       variant="page"
       visible={visible}
       onClose={onClose}
-      title={open ? open.version : 'Firmware versions'}
+      title={open ? open.version : tr('Firmware versions')}
       onBack={open ? () => setOpen(null) : undefined}
     >
       <View style={styles.body}>
@@ -107,28 +108,27 @@ export function FirmwareVersionPicker({
         ) : error ? (
           <View style={{ paddingVertical: spacing.lg, gap: spacing.md }}>
             <Text style={{ color: colors.mutedForeground }}>
-              Couldn’t load the version list. Check that this phone is online and try again.
+              {tr('Couldn’t load the version list. Check that this phone is online and try again.')}
             </Text>
-            <Button title="Try again" icon="refresh" variant="secondary" onPress={() => void load()} />
+            <Button title={tr('Try again')} icon="refresh" variant="secondary" onPress={() => void load()} />
           </View>
         ) : (
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: spacing.md, gap: spacing.sm }}>
             <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginBottom: spacing.xs }}>
-              Any version can be installed: an older one is a downgrade, and the installed one re-flashes. The app asks you
-              to confirm, and the table restarts after any install.
+              {tr('Any version can be installed: an older one is a downgrade, and the installed one re-flashes. The app asks you to confirm, and the table restarts after any install.')}
             </Text>
 
             <View style={[styles.betaRow, { borderColor: colors.border }]}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.foreground, fontSize: font.size.md, fontWeight: font.weight.medium }}>
-                  Show beta versions
+                  {tr('Show beta versions')}
                 </Text>
                 <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: 2 }}>
                   {showPre
-                    ? 'Release candidates are test builds — install one only if you mean to.'
+                    ? tr('Release candidates are test builds — install one only if you mean to.')
                     : hiddenCount > 0
-                      ? `${hiddenCount} test build${hiddenCount === 1 ? '' : 's'} hidden.`
-                      : 'Release candidates and other test builds.'}
+                      ? trn(hiddenCount, '{n} test build hidden.', '{n} test builds hidden.')
+                      : tr('Release candidates and other test builds.')}
                 </Text>
               </View>
               <Toggle value={showPre} onValueChange={setShowPre} />
@@ -149,7 +149,7 @@ export function FirmwareVersionPicker({
                   // reading); Install lives on that page.
                   onPress={() => setOpen(r)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${r.version}, release notes`}
+                  accessibilityLabel={tr('{version}, release notes', { version: r.version })}
                   style={({ pressed }) => [
                     styles.item,
                     {
@@ -164,17 +164,17 @@ export function FirmwareVersionPicker({
                         {r.version}
                       </Text>
                       {installed ? (
-                        <Text style={[styles.tag, { color: colors.primary, borderColor: colors.primary }]}>Installed</Text>
+                        <Text style={[styles.tag, { color: colors.primary, borderColor: colors.primary }]}>{tr('Installed')}</Text>
                       ) : rel === -1 ? (
-                        <Text style={[styles.tag, { color: colors.mutedForeground, borderColor: colors.border }]}>Older</Text>
+                        <Text style={[styles.tag, { color: colors.mutedForeground, borderColor: colors.border }]}>{tr('Older')}</Text>
                       ) : rel === 1 ? (
-                        <Text style={[styles.tag, { color: colors.live, borderColor: colors.live }]}>Newer</Text>
+                        <Text style={[styles.tag, { color: colors.live, borderColor: colors.live }]}>{tr('Newer')}</Text>
                       ) : null}
                       {r.prerelease ? (
-                        <Text style={[styles.tag, { color: colors.mutedForeground, borderColor: colors.border }]}>Pre-release</Text>
+                        <Text style={[styles.tag, { color: colors.mutedForeground, borderColor: colors.border }]}>{tr('Pre-release')}</Text>
                       ) : null}
                       {noImage ? (
-                        <Text style={[styles.tag, { color: colors.mutedForeground, borderColor: colors.border }]}>Not for this board</Text>
+                        <Text style={[styles.tag, { color: colors.mutedForeground, borderColor: colors.border }]}>{tr('Not for this board')}</Text>
                       ) : null}
                     </View>
                     {r.publishedAt ? (
@@ -218,21 +218,21 @@ function ReleaseDetail({
   // (pre-S3 releases on an S3 table). The installed one stays installable —
   // that's the reinstall path, and the way out if the app misreads the table.
   const noImage = mcu != null && firmwareUrlFor(r, mcu) == null
-  const meta = [fmtDate(r.publishedAt), r.prerelease ? 'Pre-release' : ''].filter(Boolean).join(' · ')
+  const meta = [fmtDate(r.publishedAt), r.prerelease ? tr('Pre-release') : ''].filter(Boolean).join(' · ')
   return (
     <>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.lg, gap: spacing.md }}>
         {meta ? <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{meta}</Text> : null}
-        {r.notes ? <Notes notes={r.notes} /> : <Text style={{ color: colors.mutedForeground }}>No release notes.</Text>}
+        {r.notes ? <Notes notes={r.notes} /> : <Text style={{ color: colors.mutedForeground }}>{tr('No release notes.')}</Text>}
       </ScrollView>
       <View style={[styles.installBar, { borderColor: colors.border }]}>
         {noImage ? (
           <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, textAlign: 'center' }}>
-            This version has no image for this table’s board.
+            {tr('This version has no image for this table’s board.')}
           </Text>
         ) : (
           <Button
-            title={installed ? 'Reinstall' : rel === -1 ? `Downgrade to ${r.version}` : `Install ${r.version}`}
+            title={installed ? tr('Reinstall') : rel === -1 ? tr('Downgrade to {version}', { version: r.version }) : tr('Install {version}', { version: r.version })}
             icon={installed ? 'refresh' : 'system-update-alt'}
             variant={installed || rel === -1 ? 'secondary' : 'primary'}
             disabled={busy}

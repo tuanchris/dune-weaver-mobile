@@ -20,6 +20,7 @@ import { CRASH_REPORTS_SUPPORTED, crashReportsOn, setCrashReports } from '../lib
 import { Button, Card, IconButton, Toggle } from './ui'
 import { Sheet } from './Sheet'
 import { radius, spacing, font } from '../theme'
+import { dateLocale, tr } from '../i18n'
 
 type LogTab = 'table' | 'app'
 
@@ -27,10 +28,10 @@ type LogTab = 'table' | 'app'
  * common case stays compact next to the line's own `[+uptime]`. */
 function fmtLogTime(ts: number): string {
   const d = new Date(ts)
-  const time = d.toLocaleTimeString([], { hour12: false })
+  const time = d.toLocaleTimeString(dateLocale(), { hour12: false })
   return d.toDateString() === new Date().toDateString()
     ? time
-    : `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${time}`
+    : `${d.toLocaleDateString(dateLocale(), { month: 'short', day: 'numeric' })} ${time}`
 }
 
 function reportHeader(base: string | null): string {
@@ -103,7 +104,7 @@ export function DiagnosticsCard({ base }: { base: string | null }) {
     const report = reportHeader(base) + body
     try {
       await Share.share(
-        Platform.OS === 'ios' ? { message: report } : { message: report, title: 'Dune Weaver diagnostics' }
+        Platform.OS === 'ios' ? { message: report } : { message: report, title: tr('Dune Weaver diagnostics') }
       )
     } catch (e) {
       // User cancelling the sheet also rejects on some platforms — stay quiet
@@ -122,9 +123,9 @@ export function DiagnosticsCard({ base }: { base: string | null }) {
   return (
     <Card>
       <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginBottom: spacing.md }}>
-        The table’s runtime log (read from the table when you open it) and this app’s own event log. The logs stay on this phone unless you share them.
+        {tr('The table’s runtime log (read from the table when you open it) and this app’s own event log. The logs stay on this phone unless you share them.')}
       </Text>
-      <Button title="View logs" icon="receipt-long" variant="secondary" onPress={openSheet} />
+      <Button title={tr('View logs')} icon="receipt-long" variant="secondary" onPress={openSheet} />
       {CRASH_REPORTS_SUPPORTED && <CrashReportsRow />}
 
       {/* Log viewer sheet. The body is a plain View (not a Pressable — a
@@ -139,8 +140,8 @@ export function DiagnosticsCard({ base }: { base: string | null }) {
             <View style={styles.tabs}>
               {(
                 [
-                  { key: 'table', label: 'Table' },
-                  { key: 'app', label: `App (${entries.length})` },
+                  { key: 'table', label: tr('Table') },
+                  { key: 'app', label: tr('App ({n})', { n: entries.length }) },
                 ] as const
               ).map(({ key, label }) => (
                 <Pressable
@@ -158,7 +159,7 @@ export function DiagnosticsCard({ base }: { base: string | null }) {
               ))}
             </View>
           ) : (
-            <Text style={{ color: colors.foreground, fontSize: font.size.lg, fontWeight: font.weight.semibold }}>App log</Text>
+            <Text style={{ color: colors.foreground, fontSize: font.size.lg, fontWeight: font.weight.semibold }}>{tr('App log')}</Text>
           )
         }
         trailing={
@@ -170,14 +171,14 @@ export function DiagnosticsCard({ base }: { base: string | null }) {
                   icon="delete-outline"
                   size={22}
                   color={colors.mutedForeground}
-                  onPress={() => { if (boardId) { clearTableLog(boardId); toast.success('Collected log cleared') } }}
+                  onPress={() => { if (boardId) { clearTableLog(boardId); toast.success(tr('Collected log cleared')) } }}
                 />
               </>
             ) : (
-              <IconButton icon="delete-outline" size={22} color={colors.mutedForeground} onPress={() => { clear(); toast.success('Log cleared') }} />
+              <IconButton icon="delete-outline" size={22} color={colors.mutedForeground} onPress={() => { clear(); toast.success(tr('Log cleared')) }} />
             )}
             <IconButton icon="ios-share" size={22} color={colors.primary} onPress={() => void share()} />
-            <IconButton icon="close" size={22} label="Close" onPress={() => setOpen(false)} />
+            <IconButton icon="close" size={22} label={tr('Close')} onPress={() => setOpen(false)} />
           </View>
         }
       >
@@ -188,12 +189,12 @@ export function DiagnosticsCard({ base }: { base: string | null }) {
             ) : tableErr && tableEntries.length === 0 ? (
               <View style={{ paddingVertical: spacing.lg, gap: spacing.md }}>
                 <Text style={{ color: colors.mutedForeground }}>{tableErr}</Text>
-                <Button title="Try again" icon="refresh" variant="secondary" onPress={() => void fetchTableLog()} />
+                <Button title={tr('Try again')} icon="refresh" variant="secondary" onPress={() => void fetchTableLog()} />
               </View>
             ) : (
               <ScrollView ref={scrollRef} style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: spacing.md }}>
                 {tableEntries.length === 0 ? (
-                  <Text style={{ color: colors.mutedForeground, paddingVertical: spacing.lg }}>Nothing collected yet.</Text>
+                  <Text style={{ color: colors.mutedForeground, paddingVertical: spacing.lg }}>{tr('Nothing collected yet.')}</Text>
                 ) : (
                   tableEntries.map((e, i) =>
                     e.text === RESTART_MARKER ? (
@@ -209,18 +210,18 @@ export function DiagnosticsCard({ base }: { base: string | null }) {
                   )
                 )}
                 <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: spacing.md }}>
-                  Collected from the table whenever the app can reach it, so the history survives table restarts.
-                  {stored ? ` Last collected ${new Date(stored.updatedAt).toLocaleTimeString()}.` : ''}
+                  {tr('Collected from the table whenever the app can reach it, so the history survives table restarts.')}
+                  {stored ? ` ${tr('Last collected {time}.', { time: new Date(stored.updatedAt).toLocaleTimeString(dateLocale()) })}` : ''}
                 </Text>
               </ScrollView>
             )
           ) : entries.length === 0 ? (
-            <Text style={{ color: colors.mutedForeground, paddingVertical: spacing.lg }}>Nothing logged yet.</Text>
+            <Text style={{ color: colors.mutedForeground, paddingVertical: spacing.lg }}>{tr('Nothing logged yet.')}</Text>
           ) : (
             <ScrollView ref={scrollRef} style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: spacing.md }}>
               {entries.map((e, i) => (
                 <Text key={i} selectable style={[styles.line, { color: appLevelColor(e.level) }]}>
-                  {new Date(e.ts).toLocaleTimeString()} [{e.tag}] {e.msg}
+                  {new Date(e.ts).toLocaleTimeString(dateLocale())} [{e.tag}] {e.msg}
                 </Text>
               ))}
             </ScrollView>
@@ -244,9 +245,9 @@ function CrashReportsRow(): React.JSX.Element {
   return (
     <View style={styles.crashRow}>
       <View style={{ flex: 1, paddingRight: spacing.md }}>
-        <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>Send crash reports</Text>
+        <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>{tr('Send crash reports')}</Text>
         <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-          When the app crashes, what went wrong and the phone’s model go to Dune Weaver through Google Firebase, which also counts how often the app is opened. Your account and tables aren’t included.
+          {tr('When the app crashes, what went wrong and the phone’s model go to Dune Weaver through Google Firebase, which also counts how often the app is opened. Your account and tables aren’t included.')}
         </Text>
       </View>
       <Toggle value={on} onValueChange={flip} />

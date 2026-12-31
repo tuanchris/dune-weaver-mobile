@@ -6,8 +6,9 @@ import { toast } from '../stores/useToast'
 import { SignedOutError, useHubAccount } from '../lib/hubAuth'
 import { castHubVote, loadHubVotes, useHubVotes } from '../lib/hubVotes'
 import { spacing, font, radius } from '../theme'
+import { tr } from '../i18n'
 
-const SIGN_IN = 'Sign in to vote: Settings › duneweaver.com'
+const signIn = () => tr('Sign in to vote: Settings › duneweaver.com')
 
 /**
  * A Pattern Hub pattern's vote, as on the website: ↑ score ↓ in one pill. Your
@@ -24,12 +25,12 @@ export function HubVote({ id }: { id: string }): React.ReactElement {
   useEffect(() => loadHubVotes(signedIn ? (email ?? 'signed-in') : null), [signedIn, email])
 
   const cast = async (vote: 1 | -1) => {
-    if (!signedIn) return toast.info(SIGN_IN)
+    if (!signedIn) return toast.info(signIn())
     setBusy(true)
     try {
       await castHubVote(id, vote)
     } catch (e) {
-      toast.error(e instanceof SignedOutError ? SIGN_IN : e instanceof Error ? e.message : 'The vote didn’t go through')
+      toast.error(e instanceof SignedOutError ? signIn() : e instanceof Error ? e.message : tr('The vote didn’t go through'))
     } finally {
       setBusy(false)
     }
@@ -42,7 +43,7 @@ export function HubVote({ id }: { id: string }): React.ReactElement {
         disabled={busy}
         hitSlop={4}
         accessibilityRole="button"
-        accessibilityLabel={vote === 1 ? 'Vote up' : 'Vote down'}
+        accessibilityLabel={vote === 1 ? tr('Vote up') : tr('Vote down')}
         accessibilityState={{ selected: on, disabled: busy }}
         style={({ pressed }) => [styles.arrow, { opacity: busy ? 0.5 : pressed ? 0.6 : 1 }]}
       >
@@ -53,7 +54,7 @@ export function HubVote({ id }: { id: string }): React.ReactElement {
   return (
     <View style={[styles.pill, { borderColor: colors.border }]}>
       {arrow(1)}
-      <Text accessibilityLabel={`Score ${count ?? 'not loaded'}`} style={[styles.score, { color: colors.foreground }]}>
+      <Text accessibilityLabel={count == null ? tr('Score not loaded') : tr('Score {count}', { count })} style={[styles.score, { color: colors.foreground }]}>
         {count ?? '–'}
       </Text>
       {arrow(-1)}

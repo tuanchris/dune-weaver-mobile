@@ -35,14 +35,17 @@ import { STARTER_LICENSE, backgroundLine, fetchHubCatalog, forTable, staleHubFil
 import { HUB_TABLES, hubTable, hubTableLabel, type HubTable } from '../lib/tableSize'
 import { NotMemberError, SignedOutError, refreshAccount, signIn, signOut, useHubAccount } from '../lib/hubAuth'
 import { radius, spacing, font } from '../theme'
+import { tr, trn, useLang } from '../i18n'
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-const mb = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`
+const mb = (bytes: number) => {
+  const n = (bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)
+  return tr('{n} MB', { n: useLang.getState().lang === 'en' ? n : n.replace('.', ',') })
+}
 // Coarse on purpose: the rate swings file to file, so finer steps would jitter.
 const timeLeft = (ms: number) => {
   const min = Math.round(ms / 60_000)
-  if (min < 1) return 'under a minute left'
-  return min < 60 ? `about ${min} min left` : `about ${Math.floor(min / 60)} h ${min % 60} min left`
+  if (min < 1) return tr('under a minute left')
+  return min < 60 ? tr('about {min} min left', { min }) : tr('about {h} h {min} min left', { h: Math.floor(min / 60), min: min % 60 })
 }
 // Uploading needs a duneweaver.com account and the site's form (license,
 // credit, photos), so the app links to it rather than copying it.
@@ -182,10 +185,10 @@ export function HubPane({ active }: { active: boolean }) {
   )
   const needTable = scope.filter((p) => !onTable.has(p.name))
   const tableReason =
-    !base ? 'No table connected.'
-    : !status?.connected ? 'The table is offline.'
-    : isJobLocked(status) ? 'The table is busy. Sync when it’s idle.'
-    : previewSyncing ? 'Previews are syncing from the table.'
+    !base ? tr('No table connected.')
+    : !status?.connected ? tr('The table is offline.')
+    : isJobLocked(status) ? tr('The table is busy. Sync when it’s idle.')
+    : previewSyncing ? tr('Previews are syncing from the table.')
     : null
 
   const toggle = (id: string) =>
@@ -238,18 +241,21 @@ export function HubPane({ active }: { active: boolean }) {
         onProgress,
         shouldStop: () => stop.current,
       })
-      const failed = r.failed.length ? `, ${r.failed.length} didn’t download` : ''
+      const failed = r.failed.length ? tr(', {n} didn’t download', { n: r.failed.length }) : ''
       if (r.error instanceof SignedOutError || r.error instanceof NotMemberError) {
         // No toast: the account store has changed, so the panel now shows
         // Sign in / the non-member note. What downloaded before it stays.
       } else if (r.error) {
-        toast.error(`${userMessage(r.error, 'send the patterns')}${r.toTable ? ` (${r.toTable} sent)` : ''}`)
+        toast.error(`${userMessage(r.error, 'send the patterns')}${r.toTable ? tr(' ({n} sent)', { n: r.toTable }) : ''}`)
       } else if (r.toTable || !r.failed.length) {
-        toast.success(`${r.stopped ? 'Stopped: sent' : 'Sent'} ${plural(r.toTable, 'pattern')} to the table${failed}`)
+        const sent = r.stopped
+          ? trn(r.toTable, 'Stopped: sent {n} pattern to the table', 'Stopped: sent {n} patterns to the table')
+          : trn(r.toTable, 'Sent {n} pattern to the table', 'Sent {n} patterns to the table')
+        toast.success(`${sent}${failed}`)
       } else {
         // An HTTP status means the site answered: say what it said, not "check the internet".
         const why = r.failedError instanceof Error ? r.failedError.message : ''
-        toast.error(/HTTP \d/.test(why) ? `Couldn’t download from the Pattern Hub: ${why}` : 'Couldn’t download from the Pattern Hub. Check the internet connection.')
+        toast.error(/HTTP \d/.test(why) ? tr('Couldn’t download from the Pattern Hub: {why}', { why }) : tr('Couldn’t download from the Pattern Hub. Check the internet connection.'))
       }
       if (!r.error && !r.stopped && !r.failed.length) setSelected(new Set())
     } finally {
@@ -262,20 +268,20 @@ export function HubPane({ active }: { active: boolean }) {
   const confirmTable = () => {
     const bytes = needTable.reduce((n, p) => n + p.bytes, 0)
     Alert.alert(
-      `Sync ${plural(needTable.length, 'pattern')} to the table?`,
+      trn(needTable.length, 'Sync {n} pattern to the table?', 'Sync {n} patterns to the table?'),
       supportsBatchUpload(status?.fw, base)
-        ? `About ${mb(bytes)}, so it can take a while. While it sends, the table can't draw or do anything else. It carries on if you switch apps or lock the phone; swiping the app away (force quit) stops it.`
-        : `About ${mb(bytes)}, sent one file at a time, so it can take a while. It runs while the app is open: leave it and the sync pauses, then carries on when you come back.`,
+        ? tr('About {bytes}, so it can take a while. While it sends, the table can\'t draw or do anything else. It carries on if you switch apps or lock the phone; swiping the app away (force quit) stops it.', { bytes: mb(bytes) })
+        : tr('About {bytes}, sent one file at a time, so it can take a while. It runs while the app is open: leave it and the sync pauses, then carries on when you come back.', { bytes: mb(bytes) }),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Sync', onPress: () => void run() },
+        { text: tr('Cancel'), style: 'cancel' },
+        { text: tr('Sync'), onPress: () => void run() },
       ],
     )
   }
 
   const all = selected.size === 0
-  const scopeLabel = !all ? `${selected.size} selected` : filtered ? `${shown.length} shown` : `All ${catalog?.length ?? 0}`
-  const summary = `${scopeLabel} · ${needTable.length ? `${needTable.length} to sync (${mb(needTable.reduce((n, p) => n + p.bytes, 0))})` : 'on the table'}`
+  const scopeLabel = !all ? tr('{n} selected', { n: selected.size }) : filtered ? tr('{n} shown', { n: shown.length }) : tr('All {n}', { n: catalog?.length ?? 0 })
+  const summary = `${scopeLabel} · ${needTable.length ? tr('{n} to sync ({size})', { n: needTable.length, size: mb(needTable.reduce((n, p) => n + p.bytes, 0)) }) : tr('on the table')}`
 
   const small = [styles.small, { color: colors.mutedForeground }]
   const panelColors = { backgroundColor: colors.card, borderColor: colors.border }
@@ -298,13 +304,13 @@ export function HubPane({ active }: { active: boolean }) {
     <View>
       <Text numberOfLines={2} style={{ color: colors.foreground, fontSize: font.size.sm }}>{backgroundLine(progress)}</Text>
       <Text style={[styles.small, { color: colors.foreground, marginTop: spacing.xs, marginBottom: spacing.sm }]}>
-        Your phone is sending them in the background. The table can’t draw or do anything else until it’s done.
+        {tr('Your phone is sending them in the background. The table can’t draw or do anything else until it’s done.')}
       </Text>
     </View>
   ) : progress ? (
     <View>
       <Text numberOfLines={2} style={{ color: colors.foreground, fontSize: font.size.sm }}>
-        {stageLabel(progress.stage)} {progress.index} of {progress.total} · {progress.title}
+        {tr('{stage} {index} of {total} · {title}', { stage: stageLabel(progress.stage), index: progress.index, total: progress.total, title: progress.title })}
       </Text>
       <View style={styles.progressRow}>
         <View style={[styles.track, { backgroundColor: colors.border }]}>
@@ -322,11 +328,11 @@ export function HubPane({ active }: { active: boolean }) {
       {/* iOS suspends the app seconds after it leaves the screen, which pauses the sync. */}
       <Text style={[styles.small, { color: colors.foreground, marginTop: spacing.xs, marginBottom: spacing.sm }]}>
         {progress.stage === 'table' && supportsBatchUpload(status?.fw, base)
-          ? 'The table can’t draw or do anything else until this is done. You can switch apps or lock the phone: sending carries on. Swiping the app away stops it.'
-          : 'Keep the app open until it’s done. Leaving the app pauses the sync.'}
+          ? tr('The table can’t draw or do anything else until this is done. You can switch apps or lock the phone: sending carries on. Swiping the app away stops it.')
+          : tr('Keep the app open until it’s done. Leaving the app pauses the sync.')}
       </Text>
       <Button
-        title={stopping ? 'Stopping after this one…' : 'Stop'}
+        title={stopping ? tr('Stopping after this one…') : tr('Stop')}
         variant="secondary"
         disabled={stopping}
         onPress={() => {
@@ -337,26 +343,26 @@ export function HubPane({ active }: { active: boolean }) {
     </View>
   ) : account === 'notMember' ? (
     <View style={styles.panelBody}>
-      <Text style={[styles.small, { color: colors.foreground }]}>Pattern Hub downloads are for Dune Weaver plan owners.</Text>
-      <Text style={small}>Use the duneweaver.com account your plan is under.</Text>
+      <Text style={[styles.small, { color: colors.foreground }]}>{tr('Pattern Hub downloads are for Dune Weaver plan owners.')}</Text>
+      <Text style={small}>{tr('Use the duneweaver.com account your plan is under.')}</Text>
       {email ? (
         <Text numberOfLines={2} style={small}>
-          Signed in as {email}
+          {tr('Signed in as {email}', { email })}
         </Text>
       ) : null}
-      <Button title="Use another account" icon="switch-account" variant="secondary" loading={signingIn} onPress={() => void startSignIn(true)} />
+      <Button title={tr('Use another account')} icon="switch-account" variant="secondary" loading={signingIn} onPress={() => void startSignIn(true)} />
     </View>
   ) : account === 'unknown' ? (
     // A stored sign-in /me hasn't confirmed (slow, offline, a site error).
     // Never Sign in here: that would start a second grant.
     <View style={styles.panelBody}>
-      <Text style={small}>{checking ? 'Checking your duneweaver.com account…' : 'Signed in. Can’t reach duneweaver.com right now.'}</Text>
-      {checking ? null : <Button title="Try again" icon="refresh" variant="secondary" onPress={recheck} />}
+      <Text style={small}>{checking ? tr('Checking your duneweaver.com account…') : tr('Signed in. Can’t reach duneweaver.com right now.')}</Text>
+      {checking ? null : <Button title={tr('Try again')} icon="refresh" variant="secondary" onPress={recheck} />}
     </View>
   ) : account === 'signedOut' ? (
     <View style={styles.panelBody}>
-      <Text style={small}>Pattern Hub is for every Dune Weaver plan owner. Sign in with your duneweaver.com account to sync its patterns to your phone and table.</Text>
-      <Button title="Sign in" icon="login" loading={signingIn} onPress={() => void startSignIn(false)} />
+      <Text style={small}>{tr('Pattern Hub is for every Dune Weaver plan owner. Sign in with your duneweaver.com account to sync its patterns to your phone and table.')}</Text>
+      <Button title={tr('Sign in')} icon="login" loading={signingIn} onPress={() => void startSignIn(false)} />
     </View>
   ) : catalog ? (
     <View style={styles.panelBody}>
@@ -368,11 +374,11 @@ export function HubPane({ active }: { active: boolean }) {
           accessibilityElementsHidden={all}
           importantForAccessibility={all ? 'no-hide-descendants' : 'auto'}
         >
-          <Button title="Deselect" variant="ghost" disabled={running || all} onPress={() => setSelected(new Set())} />
+          <Button title={tr('Deselect')} variant="ghost" disabled={running || all} onPress={() => setSelected(new Set())} />
         </View>
       </View>
       <Button
-        title="Sync to table"
+        title={tr('Sync to table')}
         icon="cloud-upload"
         loading={running}
         disabled={running || needTable.length === 0 || !!tableReason}
@@ -393,20 +399,20 @@ export function HubPane({ active }: { active: boolean }) {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder={tag ? `Search in ${tag}` : `Search ${catalog?.length ?? ''} hub patterns`}
+            placeholder={tag ? tr('Search in {tag}', { tag }) : catalog ? tr('Search {n} hub patterns', { n: catalog.length }) : tr('Search hub patterns')}
             placeholderTextColor={colors.mutedForeground}
             autoCorrect={false}
             autoCapitalize="none"
             spellCheck={false}
             style={[styles.searchInput, { color: colors.foreground }]}
           />
-          {query ? <IconButton icon="close" size={18} color={colors.mutedForeground} label="Clear search" onPress={() => setQuery('')} /> : null}
+          {query ? <IconButton icon="close" size={18} color={colors.mutedForeground} label={tr('Clear search')} onPress={() => setQuery('')} /> : null}
         </View>
         <Pressable
           onPress={() => setTagsOpen(true)}
           disabled={!catalog}
           accessibilityRole="button"
-          accessibilityLabel={`Tags${tag ? ` (${tag})` : ''}`}
+          accessibilityLabel={`${tr('Tags')}${tag ? ` (${tag})` : ''}`}
           style={[
             styles.control,
             styles.iconBtn,
@@ -442,7 +448,7 @@ export function HubPane({ active }: { active: boolean }) {
                 ) : null}
                 {twoSizes && board ? (
                   <View style={[styles.panel, styles.inList, styles.panelBody, panelColors]}>
-                    <Text style={[styles.optionTitle, { color: colors.foreground }]}>Versions for this table</Text>
+                    <Text style={[styles.optionTitle, { color: colors.foreground }]}>{tr('Versions for this table')}</Text>
                     <Segmented
                       fill
                       value={sizing.table}
@@ -450,23 +456,25 @@ export function HubPane({ active }: { active: boolean }) {
                       onChange={(t) => setHubTable(board.id, t)}
                     />
                     <Text style={small}>
-                      Patterns made in both sizes show their {hubTableLabel(sizing.table)} version. Touch and hold one to pick its version on its own.
+                      {tr('Patterns made in both sizes show their {table} version. Touch and hold one to pick its version on its own.', { table: hubTableLabel(sizing.table) })}
                     </Text>
                   </View>
                 ) : null}
                 {shown.length ? (
                   <Text style={[small, styles.hint]}>
-                    {filtered ? plural(shown.length, 'pattern') : `${catalog.length} patterns from duneweaver.com`}. Tap to pick some, or sync them
-                    all. Touch and hold for details.
+                    {filtered
+                      ? trn(shown.length, '{n} pattern', '{n} patterns')
+                      : tr('{n} patterns from duneweaver.com', { n: catalog.length })}
+                    {tr('. Tap to pick some, or sync them all. Touch and hold for details.')}
                   </Text>
                 ) : null}
               </View>
             }
             empty={
               <View style={styles.center}>
-                <EmptyState icon="search-off" text={tag && q ? `No ${tag} patterns match “${query.trim()}”.` : 'No hub patterns match.'} />
+                <EmptyState icon="search-off" text={tag && q ? tr('No {tag} patterns match “{query}”.', { tag, query: query.trim() }) : tr('No hub patterns match.')} />
                 <Button
-                  title="Show all patterns"
+                  title={tr('Show all patterns')}
                   variant="secondary"
                   onPress={() => {
                     setQuery('')
@@ -485,13 +493,13 @@ export function HubPane({ active }: { active: boolean }) {
       ) : error ? (
         <View style={styles.center}>
           <EmptyState icon="cloud-off" text={error} />
-          <Button title="Try again" icon="refresh" variant="secondary" loading={loading} onPress={load} />
+          <Button title={tr('Try again')} icon="refresh" variant="secondary" loading={loading} onPress={load} />
         </View>
       ) : (
         <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
       )}
 
-      <Sheet visible={tagsOpen} onClose={() => setTagsOpen(false)} title="Tags">
+      <Sheet visible={tagsOpen} onClose={() => setTagsOpen(false)} title={tr('Tags')}>
         <ScrollView style={{ maxHeight: height * 0.55 }} contentContainerStyle={styles.tagList} showsVerticalScrollIndicator>
           {[[null, catalog?.length ?? 0] as const, ...tags].map(([t, n]) => {
             const on = tag === t
@@ -506,7 +514,7 @@ export function HubPane({ active }: { active: boolean }) {
                 accessibilityState={{ selected: on }}
                 style={[styles.tagRow, { backgroundColor: on ? colors.cardElevated : 'transparent' }]}
               >
-                <Text style={[styles.tagLabel, { color: colors.foreground }]}>{t ?? 'All patterns'}</Text>
+                <Text style={[styles.tagLabel, { color: colors.foreground }]}>{t ?? tr('All patterns')}</Text>
                 <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, fontFamily: font.family.mono }}>{n}</Text>
                 {on ? <MaterialIcons name="check" size={20} color={colors.primary} /> : null}
               </Pressable>
@@ -519,7 +527,7 @@ export function HubPane({ active }: { active: boolean }) {
         visible={!!detail}
         onClose={() => setDetail(null)}
         title={detail?.title}
-        trailing={<IconButton icon="close" label="Close" onPress={() => setDetail(null)} />}
+        trailing={<IconButton icon="close" label={tr('Close')} onPress={() => setDetail(null)} />}
       >
         {detail ? (
           <HubDetail
@@ -547,11 +555,12 @@ export function HubPane({ active }: { active: boolean }) {
 type Where = 'on the table' | 'on this phone' | 'on the hub' | 'updated on the hub'
 const whereIs = (p: HubPattern, onPhone: Set<string>, onTable: Set<string>, updated: Set<string>): Where =>
   updated.has(p.name) ? 'updated on the hub' : onTable.has(p.name) ? 'on the table' : onPhone.has(p.name) ? 'on this phone' : 'on the hub'
+// i18n: 'on the table', 'on this phone', 'on the hub', 'updated on the hub'
 const WHERE_LINE: Record<Where, string> = {
-  'on the table': 'On the table',
-  'on this phone': 'On this phone, not on the table',
-  'on the hub': 'On the Pattern Hub',
-  'updated on the hub': 'Updated on the Pattern Hub — sync to replace the old copy',
+  get 'on the table'() { return tr('On the table') },
+  get 'on this phone'() { return tr('On this phone, not on the table') },
+  get 'on the hub'() { return tr('On the Pattern Hub') },
+  get 'updated on the hub'() { return tr('Updated on the Pattern Hub — sync to replace the old copy') },
 }
 const WHERE_GLYPH: Record<Where, React.ComponentProps<typeof MaterialIcons>['name'] | null> = {
   'on the table': null,
@@ -561,7 +570,7 @@ const WHERE_GLYPH: Record<Where, React.ComponentProps<typeof MaterialIcons>['nam
 }
 // "CC-BY-NC-4.0" reads as Creative Commons writes it: "CC BY-NC 4.0".
 const licenseName = (id: string | undefined): string | null =>
-  !id ? null : id === STARTER_LICENSE ? 'Dune Weaver starter set' : id.replace(/^CC-/, 'CC ').replace(/-(\d)/, ' $1')
+  !id ? null : id === STARTER_LICENSE ? tr('Dune Weaver starter set') : id.replace(/^CC-/, 'CC ').replace(/-(\d)/, ' $1')
 
 /**
  * A hub pattern up close, like a Library pattern's sheet: its disc, credit, the
@@ -592,8 +601,8 @@ function HubDetail({ p, where, choose, onVersion, selected, disabled, onToggle, 
         />
       </View>
       <Text style={[muted, styles.centered]}>
-        by {p.author}
-        {p.table ? ` · made for a ${hubTableLabel(p.table)}` : ''}
+        {tr('by {author}', { author: p.author })}
+        {p.table ? tr(' · made for a {table}', { table: hubTableLabel(p.table) }) : ''}
       </Text>
       <HubVote id={p.id} />
       {choose && p.versions.length > 1 ? (
@@ -612,7 +621,7 @@ function HubDetail({ p, where, choose, onVersion, selected, disabled, onToggle, 
               key={t}
               onPress={() => onTag(t)}
               accessibilityRole="button"
-              accessibilityHint={`Shows the ${t} patterns`}
+              accessibilityHint={tr('Shows the {t} patterns', { t })}
               style={({ pressed }) => [styles.tagChip, { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
             >
               <MaterialIcons name="sell" size={14} color={colors.mutedForeground} />
@@ -626,12 +635,12 @@ function HubDetail({ p, where, choose, onVersion, selected, disabled, onToggle, 
         <Text style={{ fontFamily: font.family.mono }}> · {mb(p.bytes)}</Text>
         {license ? ` · ${license}` : ''}
       </Text>
-      <Button title={selected ? 'Deselect' : 'Select'} icon={selected ? 'remove-done' : 'done'} variant={selected ? 'secondary' : 'primary'} disabled={disabled} onPress={onToggle} />
+      <Button title={selected ? tr('Deselect') : tr('Select')} icon={selected ? 'remove-done' : 'done'} variant={selected ? 'secondary' : 'primary'} disabled={disabled} onPress={onToggle} />
       <Button
-        title="Report this pattern"
+        title={tr('Report this pattern')}
         icon="flag"
         variant="ghost"
-        onPress={() => void Linking.openURL(reportUrl(p)).catch(() => toast.error('No mail app. Write to hello@duneweaver.com'))}
+        onPress={() => void Linking.openURL(reportUrl(p)).catch(() => toast.error(tr('No mail app. Write to hello@duneweaver.com')))}
       />
     </View>
   )
@@ -679,7 +688,7 @@ function HubGrid({ catalog, selected, onPhone, onTable, updated, disabled, onTog
             onLongPress={() => onDetail(p)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${p.title} by ${p.author}, ${where}`}
+            accessibilityLabel={tr('{title} by {author}, {where}', { title: p.title, author: p.author, where: tr(where) })}
             style={[styles.tile, { flex: 1 / cols }]}
           >
             <View

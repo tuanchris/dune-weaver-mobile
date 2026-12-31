@@ -24,6 +24,7 @@ import { useBoards } from '../stores/useBoards'
 import { useStatus } from '../stores/useStatus'
 import { userMessage } from './errors'
 import { isNewer } from './version'
+import { tr } from '../i18n'
 
 /** First firmware whose `$Hostname=` write actually survives a reboot — the
  * rc that carried the fix, not the final tag: parseVersion ranks rc tails, so
@@ -148,8 +149,8 @@ export function renameMessage(
       kind: 'success',
       text:
         outcome.hostname === displayName.trim()
-          ? `Renamed. The table answers to ${outcome.hostname}.local`
-          : `Renamed. On the network the table is now ${outcome.hostname}.local`,
+          ? tr('Renamed. The table answers to {hostname}.local', { hostname: outcome.hostname })
+          : tr('Renamed. On the network the table is now {hostname}.local', { hostname: outcome.hostname }),
     }
   }
   switch (outcome.reason) {
@@ -158,17 +159,17 @@ export function renameMessage(
     case 'invalid':
       return {
         kind: 'info',
-        text: 'Renamed in the app. Its network name is unchanged — those need letters, numbers or hyphens.',
+        text: tr('Renamed in the app. Its network name is unchanged — those need letters, numbers or hyphens.'),
       }
     case 'unsupported':
       return {
         kind: 'info',
-        text: 'Renamed in the app. Update the table’s firmware to change its network name too.',
+        text: tr('Renamed in the app. Update the table’s firmware to change its network name too.'),
       }
     case 'busy':
       return {
         kind: 'info',
-        text: 'Renamed in the app. The table is running — rename it again when it’s idle to change its network name.',
+        text: tr('Renamed in the app. The table is running — rename it again when it’s idle to change its network name.'),
       }
     case 'failed':
       return { kind: 'error', text: outcome.message }

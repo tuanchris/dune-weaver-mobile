@@ -1244,6 +1244,19 @@ thumbnails from the card's **preview bundle** instead — see the previewSync bu
 - `metro.config.js` adds `thr` to `assetExts`. `app.json` has `assetBundlePatterns` for `assets/thr` + `assets/previews`.
 
 ## Conventions / gotchas
+- **Languages (English, German, French)**: the English text in the code IS the source of truth and the
+  catalog key. Wrap every text a person reads: `tr('Save {name}', { name })`, `trn(n, 'one', '{n} many')`
+  for plurals, `tr('Clear||the sand')` when one English word needs two translations (the part after `||`
+  is a note, never shown). Pass literals only, so the extractor sees them; for texts looked up at run
+  time add an `// i18n: 'a', 'b'` comment. Module-level labels must be getters (`get label() { return tr(…) }`),
+  because the language can change while the app runs.
+  After changing any text run `npm run i18n`: it rewrites `src/i18n/en.json` and fails on unwrapped text,
+  missing or unused translations, and changed `{placeholders}` or numbers. Translations live in
+  `src/i18n/de.json` (du) and `fr.json` (vous). An edited English text is a new key, so an outdated
+  translation is never shown: until it is translated, the English shows. The language follows the phone unless
+  set in Settings › Language. Pattern names, LED effect and palette names, release notes, hub tags stay English.
+  Outside JS: `locales/*.json` (iOS permission texts) and `modules/sync-service/android/src/main/res/values-*`.
+  `src/i18n/device.web.ts` exists because the desktop bundle can't resolve `expo-localization`.
 - After geometry/UI changes, verify with: `npx tsc --noEmit`, `npx expo export --platform ios` (bundles
   + confirms assets resolve) AND the web bundle the way the desktop app builds it:
   `(cd ../dune-weaver-desktop && npx expo export -p web --output-dir <tmp>)` — web runs different

@@ -43,14 +43,14 @@ class SyncService : Service() {
     fun build(context: Context, text: String, percent: Int): Notification {
       val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL_ID) == null) {
-        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, "Pattern sync", NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_ID, context.getString(R.string.dw_sync_channel), NotificationManager.IMPORTANCE_LOW))
       }
       val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
         PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
       }
       return NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(R.drawable.dw_sync_notification)
-        .setContentTitle("Syncing patterns")
+        .setContentTitle(context.getString(R.string.dw_sync_title))
         .setContentText(text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)

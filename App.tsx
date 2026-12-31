@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { StatusBar } from 'expo-status-bar'
 import { AppState, Platform, View } from 'react-native'
-import { NavigationContainer, DefaultTheme, DarkTheme, type Theme } from '@react-navigation/native'
+import { NavigationContainer, DefaultTheme, DarkTheme, type InitialState, type Theme } from '@react-navigation/native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useFonts } from 'expo-font'
 import { BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque'
@@ -32,6 +32,7 @@ import { useHubAuthLinks } from './src/lib/hubAuth'
 import { initAppLog, log } from './src/stores/useAppLog'
 import { syncNotifyTask, useAskHubNotify, useNotificationTaps } from './src/lib/notify'
 import { navigationRef } from './src/navigation'
+import { useLang } from './src/i18n'
 
 /**
  * The system may launch the app in the background just to run a task
@@ -69,6 +70,12 @@ function App() {
   const hydrateBranding = useBranding((s) => s.hydrate)
   const hydratePreviews = usePreviews((s) => s.hydrate)
   const hydrated = useBoards((s) => s.hydrated)
+  const hydrateLang = useLang((s) => s.hydrate)
+  const langReady = useLang((s) => s.hydrated)
+  const lang = useLang((s) => s.lang)
+  // tr() reads the language when it renders, so a change remounts the screens (the
+  // `key`s below); the navigator starts again where it was.
+  const navState = useRef<InitialState | undefined>(undefined)
   const boards = useBoards((s) => s.boards)
   // The active board's base URL. A stable string selector: it does NOT change
   // when the poller backfills MAC/hostname onto the board (noteIdentity), so the
@@ -112,6 +119,7 @@ function App() {
   // Hydrate persisted state on launch.
   useEffect(() => {
     void initAppLog() // diagnostics ring buffer + uncaught-error hook
+    void hydrateLang()
     hydrateBoards()
     hydrateLibrary()
     // The notification check's background task follows the saved switches.
@@ -119,7 +127,7 @@ function App() {
     hydrateBranding()
     hydratePreviews()
     useUpdates.getState().check() // best-effort; silently stays unknown offline
-  }, [hydrateBoards, hydrateLibrary, hydratePrefs, hydrateBranding, hydratePreviews])
+  }, [hydrateLang, hydrateBoards, hydrateLibrary, hydratePrefs, hydrateBranding, hydratePreviews])
 
   // Point the status poller at the active board whenever it changes, and select
   // that board's on-table view (patterns + playlists) from the persisted cache.
@@ -140,8 +148,10 @@ function App() {
   // foreground so the UI is fresh instead of waiting up to a second.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') useStatus.getState().resume()
-      else useStatus.getState().suspend()
+      if (state === 'active') {
+        useStatus.getState().resume()
+        useLang.getState().followDevice() // the phone's language may have changed meanwhile
+      } else useStatus.getState().suspend()
     })
     return () => sub.remove()
   }, [])
@@ -160,7 +170,7 @@ function App() {
     },
   }
 
-  if (!hydrated || !fontsLoaded) {
+  if (!hydrated || !langReady || !fontsLoaded) {
     return <View style={{ flex: 1, backgroundColor: colors.background }} />
   }
 
@@ -168,9 +178,16 @@ function App() {
     <SafeAreaProvider>
       <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       {boards.length === 0 ? (
-        <Onboarding />
+        <Onboarding key={lang} />
       ) : (
-        <NavigationContainer ref={navigationRef} theme={navTheme} onReady={() => setNavReady(true)}>
+        <NavigationContainer
+          key={lang}
+          ref={navigationRef}
+          theme={navTheme}
+          initialState={navState.current}
+          onStateChange={(s) => (navState.current = s)}
+          onReady={() => setNavReady(true)}
+        >
           <AppTabs updateCount={updateCount} newPatterns={newPatterns} />
           {/* Unfolded iPhone Duo (and other roomy windows): the table's half, over the tabs' content. */}
           <NowPlayingPane />

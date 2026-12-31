@@ -9,13 +9,14 @@ import { playlistName } from '../../lib/playlists'
 import { pauseToSeconds, secondsToPause } from '../../lib/pauseUnits'
 import { SettingsPage, useActiveBase } from './SettingsPage'
 import { radius, spacing, font } from '../../theme'
+import { tr } from '../../i18n'
 
 /** How the table plays on its own: auto-play on boot, the clears between
  * patterns, and re-homing during long playlists. */
 export function PlaybackSettings(): React.JSX.Element {
   const base = useActiveBase()
   return (
-    <SettingsPage title="Playback" table gated>
+    <SettingsPage title={tr('Playback')} table gated>
       {base ? <PlaybackCards base={base} /> : null}
     </SettingsPage>
   )
@@ -72,7 +73,7 @@ function PlaybackCards({ base }: { base: string }): React.JSX.Element {
   // Apply a boot-setting change optimistically; roll back (reload) on failure.
   const saveBoot = (apply: () => Promise<void>) => {
     apply().catch(() => {
-      toast.error('Could not save auto-play setting')
+      toast.error(tr('Could not save auto-play setting'))
       loadSettings()
     })
   }
@@ -86,7 +87,7 @@ function PlaybackCards({ base }: { base: string }): React.JSX.Element {
     if (on) {
       const pl = autostart || lastPlaylistRef.current || playlistNames[0] || ''
       if (!pl) {
-        toast.error('Create a playlist first')
+        toast.error(tr('Create a playlist first'))
         return
       }
       setBootPlaylist(pl)
@@ -99,7 +100,7 @@ function PlaybackCards({ base }: { base: string }): React.JSX.Element {
   // Push an AutoHome change; roll back (reload) on failure.
   const commitAutoHome = (every: number) => {
     board.setPlaylistAutoHome(base, every).catch(() => {
-      toast.error('Could not save homing setting')
+      toast.error(tr('Could not save homing setting'))
       loadSettings()
     })
   }
@@ -116,11 +117,11 @@ function PlaybackCards({ base }: { base: string }): React.JSX.Element {
   return (
     <>
       <Card>
-        <CardTitle>Auto-play on boot</CardTitle>
+        <CardTitle>{tr('Auto-play on boot')}</CardTitle>
         <View style={styles.row}>
           <View style={{ flex: 1, paddingRight: spacing.md }}>
-            <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>Play a playlist on startup</Text>
-            <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>Automatically start a playlist after the table powers on and homes.</Text>
+            <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>{tr('Play a playlist on startup')}</Text>
+            <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{tr('Automatically start a playlist after the table powers on and homes.')}</Text>
           </View>
           <Toggle value={!!autostart} onValueChange={toggleAutoplay} />
         </View>
@@ -128,7 +129,7 @@ function PlaybackCards({ base }: { base: string }): React.JSX.Element {
         {autostart ? (
           <View style={{ marginTop: spacing.md, gap: spacing.md }}>
             <View>
-              <Text style={[styles.label, { color: colors.foreground }]}>Startup playlist</Text>
+              <Text style={[styles.label, { color: colors.foreground }]}>{tr('Startup playlist')}</Text>
               <Select
                 value={autostart}
                 options={[
@@ -141,17 +142,17 @@ function PlaybackCards({ base }: { base: string }): React.JSX.Element {
 
             {/* Same options, names and order as the Playlists editor. */}
             <View style={styles.row}>
-              <Text style={{ flex: 1, color: colors.foreground }}>Shuffle</Text>
+              <Text style={{ flex: 1, color: colors.foreground }}>{tr('Shuffle')}</Text>
               <Toggle value={bootShuffle} onValueChange={(v) => { setBootShuffle(v); saveBoot(() => board.setPlaylistAutostartShuffle(base, v)) }} />
             </View>
 
             <View style={styles.row}>
-              <Text style={{ flex: 1, color: colors.foreground }}>Repeat</Text>
+              <Text style={{ flex: 1, color: colors.foreground }}>{tr('Repeat')}</Text>
               <Toggle value={bootLoop} onValueChange={(v) => { setBootLoop(v); saveBoot(() => board.setPlaylistAutostartMode(base, v ? 'loop' : 'single')) }} />
             </View>
 
             <View>
-              <Text style={[styles.label, { color: colors.foreground }]}>Pause between patterns</Text>
+              <Text style={[styles.label, { color: colors.foreground }]}>{tr('Pause between patterns')}</Text>
               <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
                 <TextInput
                   value={bootPauseVal}
@@ -164,7 +165,7 @@ function PlaybackCards({ base }: { base: string }): React.JSX.Element {
                 <View style={{ flex: 1 }}>
                   <Select
                     value={bootPauseUnit}
-                    options={[{ value: 'sec', label: 'seconds' }, { value: 'min', label: 'minutes' }, { value: 'hr', label: 'hours' }]}
+                    options={[{ value: 'sec', label: tr('seconds') }, { value: 'min', label: tr('minutes') }, { value: 'hr', label: tr('hours') }]}
                     onChange={(u) => { setBootPauseUnit(u); saveBoot(() => board.setPlaylistAutostartPause(base, pauseToSeconds(Number(bootPauseVal) || 0, u))) }}
                   />
                 </View>
@@ -173,14 +174,14 @@ function PlaybackCards({ base }: { base: string }): React.JSX.Element {
 
             <View style={styles.row}>
               <View style={{ flex: 1, paddingRight: spacing.md }}>
-                <Text style={{ color: colors.foreground }}>Pause from start</Text>
-                <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>Measure the gap from each pattern’s start, not its end.</Text>
+                <Text style={{ color: colors.foreground }}>{tr('Pause from start')}</Text>
+                <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{tr('Measure the gap from each pattern’s start, not its end.')}</Text>
               </View>
               <Toggle value={bootPauseFromStart} onValueChange={(v) => { setBootPauseFromStart(v); saveBoot(() => board.setPlaylistAutostartPauseFromStart(base, v)) }} />
             </View>
 
             <View>
-              <Text style={[styles.label, { color: colors.foreground }]}>Clear before each pattern</Text>
+              <Text style={[styles.label, { color: colors.foreground }]}>{tr('Clear before each pattern')}</Text>
               <Select
                 value={bootClear}
                 options={CLEAR_MODES.map((c) => ({ value: c.mode, label: c.label }))}
@@ -195,17 +196,17 @@ function PlaybackCards({ base }: { base: string }): React.JSX.Element {
 
       {/* $Playlist/AutoHome is a playlist setting, so it lives with playback, not Homing. */}
       <Card>
-        <CardTitle>Auto-home</CardTitle>
+        <CardTitle>{tr('Auto-home')}</CardTitle>
         <View style={styles.row}>
           <View style={{ flex: 1, paddingRight: spacing.md }}>
-            <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>Re-home during playlists</Text>
-            <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>Re-home the table every few patterns to correct mechanical drift.</Text>
+            <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>{tr('Re-home during playlists')}</Text>
+            <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>{tr('Re-home the table every few patterns to correct mechanical drift.')}</Text>
           </View>
           <Toggle value={autoHomeEnabled} onValueChange={toggleAutoHome} />
         </View>
         {autoHomeEnabled ? (
           <View style={{ marginTop: spacing.md }}>
-            <Text style={[styles.label, { color: colors.foreground }]}>Home after every</Text>
+            <Text style={[styles.label, { color: colors.foreground }]}>{tr('Home after every')}</Text>
             <View style={{ flexDirection: 'row', gap: spacing.sm, alignItems: 'center' }}>
               <TextInput
                 value={autoHomeEvery}
@@ -214,7 +215,7 @@ function PlaybackCards({ base }: { base: string }): React.JSX.Element {
                 keyboardType="number-pad"
                 style={[styles.numInput, { color: colors.foreground, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
               />
-              <Text style={{ color: colors.mutedForeground }}>patterns</Text>
+              <Text style={{ color: colors.mutedForeground }}>{tr('patterns')}</Text>
             </View>
           </View>
         ) : null}

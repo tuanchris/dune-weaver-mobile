@@ -15,6 +15,7 @@ import { useTheme } from '../stores/useTheme'
 import { useStatus } from '../stores/useStatus'
 import { isActive } from '../api/status'
 import type { TabParamList } from '../navigation'
+import { tr } from '../i18n'
 
 type TabName = keyof TabParamList
 const Tab = createNativeBottomTabNavigator<TabParamList>()
@@ -81,11 +82,11 @@ export function AppTabs({ updateCount, newPatterns }: AppTabsProps): React.JSX.E
         }
       }}
     >
-      <Tab.Screen name="Browse" component={BrowseScreen} />
-      <Tab.Screen name="Playlists" component={PlaylistsScreen} />
-      <Tab.Screen name="Control" component={ControlScreen} />
-      <Tab.Screen name="LEDs" component={LedScreen} />
-      <Tab.Screen name="Settings" component={SettingsStack} />
+      <Tab.Screen name="Browse" options={{ title: tr('Browse') }} component={BrowseScreen} />
+      <Tab.Screen name="Playlists" options={{ title: tr('Playlists') }} component={PlaylistsScreen} />
+      <Tab.Screen name="Control" options={{ title: tr('Control') }} component={ControlScreen} />
+      <Tab.Screen name="LEDs" options={{ title: tr('LEDs') }} component={LedScreen} />
+      <Tab.Screen name="Settings" options={{ title: tr('Settings') }} component={SettingsStack} />
     </Tab.Navigator>
   )
 }

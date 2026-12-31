@@ -23,16 +23,17 @@ import { TableDisc, TableRect, useIsRect, useThumbFrame, useTravel } from '../co
 import { PatternThumb } from '../components/PatternThumb'
 import { isGcode } from '../lib/gcode'
 import { radius, spacing, font } from '../theme'
+import { midSentence, tr } from '../i18n'
 
 /** Seconds-since-boot -> compact "2d 3h" / "3h 14m" / "14m" / "9s". */
 function fmtUptime(sec: number): string {
   const d = Math.floor(sec / 86400)
   const h = Math.floor((sec % 86400) / 3600)
   const m = Math.floor((sec % 3600) / 60)
-  if (d > 0) return `${d}d ${h}h`
-  if (h > 0) return `${h}h ${m}m`
-  if (m > 0) return `${m}m`
-  return `${Math.floor(sec)}s`
+  if (d > 0) return tr('{d}d {h}h', { d, h })
+  if (h > 0) return tr('{h}h {m}m', { h, m })
+  if (m > 0) return tr('{m}m', { m })
+  return tr('{s}s', { s: Math.floor(sec) })
 }
 
 // Each tile draws its sweep on a little table: the path, and the ball where it
@@ -62,7 +63,7 @@ const clearLabel = (m: ClearMode): string => CLEAR_MODES.find((c) => c.mode === 
 const isRectClear = (file: string): boolean => isGcode(file) && /^(clear|wipe)/i.test(bareName(file))
 const rectClearLabel = (file: string): string => {
   const s = prettyName(file).replace(/^(clear|wipe)[\s_-]*/i, '').replace(/[_-]+/g, ' ')
-  return s ? s[0].toUpperCase() + s.slice(1) : 'Clear'
+  return s ? s[0].toUpperCase() + s.slice(1) : tr('Clear||the sand')
 }
 
 export function ControlScreen(): React.JSX.Element {
@@ -87,7 +88,7 @@ export function ControlScreen(): React.JSX.Element {
   if (!base) {
     return (
       <Screen>
-        <EmptyState icon="cable" text="No table connected. Add one in Settings." />
+        <EmptyState icon="cable" text={tr('No table connected. Add one in Settings.')} />
       </Screen>
     )
   }
@@ -98,47 +99,48 @@ export function ControlScreen(): React.JSX.Element {
   const runningFile = online && status.isRunning ? bareName(status.currentFile) : ''
   const clearing =
     !runningFile ? null
-    : rect ? (isRectClear(runningFile) ? `Clear ${rectClearLabel(runningFile).toLowerCase()}` : null)
+    : rect ? (isRectClear(runningFile) ? tr('Clear {how}', { how: midSentence(rectClearLabel(runningFile)) }) : null)
     : (() => { const c = CLEARS.find((k) => k.file === runningFile); return c ? clearLabel(c.mode) : null })()
 
   // Moving the ball / clearing needs an idle, homed table (the firmware answers
   // 409 mid-pattern), and a preview sync holds the SD. Say WHY they're off.
   const lockReason =
-    receiving ? 'Receiving patterns'
-    : !online ? 'Table offline'
-    : syncing ? 'Syncing previews'
-    : isAlarm ? 'Home or unlock first'
-    : status.playlist ? 'Stop the playlist first'
-    : status.isRunning || status.isPaused ? 'Stop the pattern first'
-    : status.state !== 'Idle' ? 'Wait until it’s idle'
+    receiving ? tr('Receiving patterns')
+    : !online ? tr('Table offline')
+    : syncing ? tr('Syncing previews')
+    : isAlarm ? tr('Home or unlock first')
+    : status.playlist ? tr('Stop the playlist first')
+    : status.isRunning || status.isPaused ? tr('Stop the pattern first')
+    : status.state !== 'Idle' ? tr('Wait until it’s idle')
     : null
   const canPosition = !lockReason
+  const longHome = tr('Home').length > 8
 
   const stateWord =
-    receiving ? 'Receiving'
-    : !online ? 'Offline'
-    : status.isHoming ? 'Homing'
-    : status.isClearing || clearing ? 'Clearing'
-    : status.isPaused ? 'Paused'
-    : status.isRunning ? 'Drawing'
-    : isAlarm ? 'Alarm'
-    : status.isQuiet ? 'Quiet hours'
-    : 'Idle'
+    receiving ? tr('Receiving')
+    : !online ? tr('Offline')
+    : status.isHoming ? tr('Homing')
+    : status.isClearing || clearing ? tr('Clearing')
+    : status.isPaused ? tr('Paused')
+    : status.isRunning ? tr('Drawing')
+    : isAlarm ? tr('Alarm')
+    : status.isQuiet ? tr('Quiet hours')
+    : tr('Idle')
   const pct = status?.percentage != null ? ` · ${status.percentage}%` : ''
   const subline =
-    receiving ? 'Patterns from your phone'
-    : !online ? 'Can’t reach the table'
-    : isAlarm ? 'Home or unlock it to carry on'
-    : status.isHoming ? 'Finding its home position'
+    receiving ? tr('Patterns from your phone')
+    : !online ? tr('Can’t reach the table')
+    : isAlarm ? tr('Home or unlock it to carry on')
+    : status.isHoming ? tr('Finding its home position')
     : clearing ? clearing + pct
-    : status.isClearing ? 'Before the next pattern'
+    : status.isClearing ? tr('Before the next pattern')
     : status.isRunning || status.isPaused ? prettyName(status.currentFile) + pct
-    : status.playlist ? 'Between patterns'
-    : status.isQuiet ? 'Still Sands — the table is resting'
-    : !rect && Math.abs(status.rho) < 0.03 ? 'Ball at center'
-    : !rect && Math.abs(status.rho) > 0.97 ? 'Ball at edge'
-    : rect && Math.hypot(status.x, status.y) < 2 ? 'Ball at home'
-    : 'Ready'
+    : status.playlist ? tr('Between patterns')
+    : status.isQuiet ? tr('Still Sands — the table is resting')
+    : !rect && Math.abs(status.rho) < 0.03 ? tr('Ball at center')
+    : !rect && Math.abs(status.rho) > 0.97 ? tr('Ball at edge')
+    : rect && Math.hypot(status.x, status.y) < 2 ? tr('Ball at home')
+    : tr('Ready')
   const ballColor = isAlarm ? colors.destructive : moving ? colors.live : colors.foreground
   const ball = online ? { theta: status.theta, rho: status.rho } : null
   // θ wrapped to a compass-style 0–359° (the firmware's θ is unwound radians).
@@ -147,27 +149,27 @@ export function ControlScreen(): React.JSX.Element {
   const move = (rho: 0 | 1) =>
     act(
       () => { assertNotSyncing(); return rho === 0 ? board.moveToCenter(base) : board.moveToPerimeter(base) },
-      rho === 0 ? 'Moving to center' : 'Moving to edge',
+      rho === 0 ? tr('Moving to center') : tr('Moving to edge'),
       'move the ball',
     )
   const moveXY = (x: number, y: number, where: string) =>
-    act(() => { assertNotSyncing(); return board.moveToXY(base, x, y) }, `Moving to ${where}`, 'move the ball')
+    act(() => { assertNotSyncing(); return board.moveToXY(base, x, y) }, tr('Moving to {where}', { where }), 'move the ball')
 
   // A reboot ends whatever is drawing, so stop it first (and say so), like the Wi-Fi and OTA restarts.
   const restart = () =>
-    Alert.alert('Restart table?', `${stopFirstWarning(useStatus.getState().status)}It takes about 30 seconds to rejoin Wi-Fi.`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(tr('Restart table?'), `${stopFirstWarning(useStatus.getState().status)}${tr('It takes about 30 seconds to rejoin Wi-Fi.')}`, [
+      { text: tr('Cancel'), style: 'cancel' },
       {
-        text: 'Restart',
+        text: tr('Restart'),
         style: 'destructive',
-        onPress: () => act(async () => { await stopAndSettle(base); await board.reboot(base) }, 'Restarting…', 'restart the table'),
+        onPress: () => act(async () => { await stopAndSettle(base); await board.reboot(base) }, tr('Restarting…'), 'restart the table'),
       },
     ])
 
   const tileW = (Math.min(width, 640) - spacing.lg * 4 - spacing.sm * 2) / 3
 
   return (
-    <Screen title="Control">
+    <Screen title={tr('Control')}>
       <ScrollView scrollEnabled={!scrollLocked} automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: spacing.lg, paddingBottom: SCROLL_BOTTOM_PAD, gap: spacing.lg }}>
         {/* The table from above: where the ball is, what it's doing, and the two buttons that always apply. */}
         <Card style={styles.hero}>
@@ -191,17 +193,18 @@ export function ControlScreen(): React.JSX.Element {
               </Text>
             ) : null}
           </View>
-          <View style={styles.row}>
-            <Button title="Home" icon="home" variant={moving ? 'secondary' : 'primary'} flex disabled={busy || syncing || receiving || !online} onPress={() => act(() => { assertNotSyncing(); return board.home(base) }, 'Homing', 'home the table')} />
+          {/* “Referenzfahrt” needs more than half the row, and with Unlock there too, a line to itself. */}
+          <View style={[styles.row, { flexWrap: 'wrap' }]}>
+            <Button title={tr('Home')} icon="home" variant={moving ? 'secondary' : 'primary'} flex={!longHome} style={longHome ? { flexBasis: isAlarm ? '100%' : 'auto' } : undefined} disabled={busy || syncing || receiving || !online} onPress={() => act(() => { assertNotSyncing(); return board.home(base) }, tr('Homing'), 'home the table')} />
             {isAlarm ? (
-              <Button title="Unlock" icon="lock-open" variant="secondary" flex disabled={busy} onPress={() => act(() => board.unlock(base), 'Unlocked', 'unlock the table')} />
+              <Button title={tr('Unlock')} icon="lock-open" variant="secondary" flex disabled={busy} onPress={() => act(() => board.unlock(base), tr('Unlocked'), 'unlock the table')} />
             ) : null}
-            <Button title="Stop" icon="stop" variant="destructive" flex disabled={busy} onPress={() => act(() => board.stop(base), 'Stopped', 'stop the table')} />
+            <Button title={tr('Stop')} icon="stop" variant="destructive" flex disabled={busy} onPress={() => act(() => board.stop(base), tr('Stopped'), 'stop the table')} />
           </View>
         </Card>
 
         <Card>
-          <TitleRow title="Clear sand" note={lockReason} />
+          <TitleRow title={tr('Clear sand')} note={lockReason} />
           {rect ? (
             rectClears.length ? (
               <View style={[styles.tileRow, { flexWrap: 'wrap' }]}>
@@ -211,7 +214,7 @@ export function ControlScreen(): React.JSX.Element {
                     width={tileW}
                     label={rectClearLabel(file)}
                     disabled={busy || !canPosition}
-                    onPress={() => act(() => { assertNotSyncing(); return board.runPattern(base, `/patterns/${file}`) }, `Clearing ${rectClearLabel(file).toLowerCase()}`, 'start the clear pattern')}
+                    onPress={() => act(() => { assertNotSyncing(); return board.runPattern(base, `/patterns/${file}`) }, tr('Clearing {how}', { how: midSentence(rectClearLabel(file)) }), 'start the clear pattern')}
                   >
                     <View style={[styles.rectTile, frame(tileW * 0.92), { backgroundColor: colors.cardElevated, borderColor: colors.border }]}>
                       <PatternThumb name={file} size={tileW * 0.92 - 4} />
@@ -221,7 +224,7 @@ export function ControlScreen(): React.JSX.Element {
               </View>
             ) : (
               <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-                No clear patterns on the table. Clears here are the card’s clear_* and wipe_* G-code files.
+                {tr('No clear patterns on the table. Clears here are the card’s clear_* and wipe_* G-code files.')}
               </Text>
             )
           ) : (
@@ -231,7 +234,7 @@ export function ControlScreen(): React.JSX.Element {
                 key={c.mode}
                 label={clearLabel(c.mode)}
                 disabled={busy || !canPosition}
-                onPress={() => act(() => { assertNotSyncing(); return board.runPattern(base, `/patterns/${c.file}`) }, `Clearing ${clearLabel(c.mode).toLowerCase()}`, 'start the clear pattern')}
+                onPress={() => act(() => { assertNotSyncing(); return board.runPattern(base, `/patterns/${c.file}`) }, tr('Clearing {how}', { how: midSentence(clearLabel(c.mode)) }), 'start the clear pattern')}
               >
                 <TableDisc
                   size={Math.min(84, tileW * 0.66)}
@@ -244,7 +247,7 @@ export function ControlScreen(): React.JSX.Element {
           </View>
           )}
           <View style={{ marginTop: spacing.xl }}>
-            <CardTitle>Move ball</CardTitle>
+            <CardTitle>{tr('Move ball')}</CardTitle>
           </View>
           {rect ? (
             <MovePad
@@ -255,11 +258,11 @@ export function ControlScreen(): React.JSX.Element {
             />
           ) : (
           <View style={styles.row}>
-            <Pill label="Center" disabled={busy || !canPosition} onPress={() => move(0)}>
+            <Pill label={tr('Center')} hint={tr('Move ball to center')} disabled={busy || !canPosition} onPress={() => move(0)}>
               <TableDisc size={26} ball={{ theta: 0, rho: 0 }} color={colors.foreground} />
             </Pill>
             {/* Edge keeps the arm's angle: the ball lands on the rim where it points now. */}
-            <Pill label="Edge" disabled={busy || !canPosition} onPress={() => move(1)}>
+            <Pill label={tr('Edge')} hint={tr('Move ball to edge')} disabled={busy || !canPosition} onPress={() => move(1)}>
               <TableDisc size={26} ball={{ theta: online ? status.theta : 0, rho: 1 }} color={colors.foreground} />
             </Pill>
           </View>
@@ -280,13 +283,13 @@ export function ControlScreen(): React.JSX.Element {
             onPress={restart}
             disabled={busy}
             accessibilityRole="button"
-            accessibilityLabel={status?.uptime != null ? `Restart table, up ${fmtUptime(status.uptime)}` : 'Restart table'}
+            accessibilityLabel={status?.uptime != null ? tr('Restart table, up {uptime}', { uptime: fmtUptime(status.uptime) }) : tr('Restart table')}
             style={({ pressed }) => [styles.actionRow, { opacity: busy ? 0.5 : 1 }, pressed && { backgroundColor: colors.cardElevated }]}
           >
             <MaterialIcons name="restart-alt" size={20} color={colors.foreground} />
-            <Text style={{ flex: 1, color: colors.foreground, fontSize: font.size.md, fontWeight: font.weight.medium }}>Restart table</Text>
+            <Text style={{ flex: 1, color: colors.foreground, fontSize: font.size.md, fontWeight: font.weight.medium }}>{tr('Restart table')}</Text>
             {online && status.uptime != null ? (
-              <Text style={[styles.tele, { color: colors.mutedForeground }]}>up {fmtUptime(status.uptime)}</Text>
+              <Text style={[styles.tele, { color: colors.mutedForeground }]}>{tr('up {uptime}', { uptime: fmtUptime(status.uptime) })}</Text>
             ) : null}
           </Pressable>
         </Card>
@@ -313,11 +316,11 @@ function MovePad({ width, travel, disabled, onMove }: {
   const R = width - T - 6
   const B = height - T - 6
   const spots = [
-    { where: 'the top left corner', x: 0, y: H, left: 6, top: 6 },
-    { where: 'the top right corner', x: W, y: H, left: R, top: 6 },
-    { where: 'the center', x: W / 2, y: H / 2, left: (width - T) / 2, top: (height - T) / 2 },
-    { where: 'the bottom left corner', x: 0, y: 0, left: 6, top: B },
-    { where: 'the bottom right corner', x: W, y: 0, left: R, top: B },
+    { where: tr('the top left corner'), x: 0, y: H, left: 6, top: 6 },
+    { where: tr('the top right corner'), x: W, y: H, left: R, top: 6 },
+    { where: tr('the center'), x: W / 2, y: H / 2, left: (width - T) / 2, top: (height - T) / 2 },
+    { where: tr('the bottom left corner'), x: 0, y: 0, left: 6, top: B },
+    { where: tr('the bottom right corner'), x: W, y: 0, left: R, top: B },
   ]
   return (
     <View style={[styles.pad, { width, height, backgroundColor: colors.cardElevated, borderColor: colors.border, opacity: disabled ? 0.45 : 1 }]}>
@@ -327,7 +330,7 @@ function MovePad({ width, travel, disabled, onMove }: {
           onPress={() => onMove(p.x, p.y, p.where)}
           disabled={disabled}
           accessibilityRole="button"
-          accessibilityLabel={`Move ball to ${p.where}`}
+          accessibilityLabel={tr('Move ball to {where}', { where: p.where })}
           accessibilityState={{ disabled }}
           style={({ pressed }) => [styles.target, { left: p.left, top: p.top, backgroundColor: pressed ? colors.primary : colors.card, borderColor: colors.border }]}
         >
@@ -362,7 +365,7 @@ function Tile({ label, onPress, disabled, width, children }: { label: string; on
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={`Clear ${label.toLowerCase()}`}
+      accessibilityLabel={tr('Clear {how}', { how: midSentence(label) })}
       accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [styles.tile, width ? { flex: 0, width } : null, { opacity: disabled ? 0.45 : pressed ? 0.7 : 1 }]}
     >
@@ -372,14 +375,14 @@ function Tile({ label, onPress, disabled, width, children }: { label: string; on
   )
 }
 
-function Pill({ label, onPress, disabled, children }: { label: string; onPress: () => void; disabled?: boolean; children: React.ReactNode }): React.JSX.Element {
+function Pill({ label, hint, onPress, disabled, children }: { label: string; hint: string; onPress: () => void; disabled?: boolean; children: React.ReactNode }): React.JSX.Element {
   const colors = useTheme((s) => s.colors)
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={`Move ball to ${label.toLowerCase()}`}
+      accessibilityLabel={hint}
       accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [styles.pill, { backgroundColor: colors.cardElevated, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 }]}
     >

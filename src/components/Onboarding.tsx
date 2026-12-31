@@ -10,6 +10,7 @@ import { toast } from '../stores/useToast'
 import { useDiscovery, type DiscoveredTable } from '../lib/discovery'
 import { Button } from './ui'
 import { radius, spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 export function Onboarding() {
   const colors = useTheme((s) => s.colors)
@@ -32,23 +33,23 @@ export function Onboarding() {
     // Store the mDNS name + MAC as identity so dedupe/auto-relocate work for
     // boards added here, same as the Settings discovery flow.
     addBoard(t.name, t.base, t.name, t.mac)
-    toast.success(`Connected to ${t.name}`)
+    toast.success(tr('Connected to {name}', { name: t.name }))
   }
 
   const connect = async () => {
     if (!host.trim()) {
-      toast.error('Enter your table’s IP or hostname')
+      toast.error(tr('Enter your table’s IP or hostname'))
       return
     }
     setBusy(true)
     try {
       const ok = await testBoard(normalizeBase(host))
       if (!ok) {
-        toast.error('Could not reach that table. Check the IP and that you’re on the same Wi-Fi.')
+        toast.error(tr('Could not reach that table. Check the IP and that you’re on the same Wi-Fi.'))
         return
       }
       addBoard(name, host)
-      toast.success('Connected')
+      toast.success(tr('Connected'))
     } finally {
       setBusy(false)
     }
@@ -61,17 +62,17 @@ export function Onboarding() {
           <Image source={logoUri ? { uri: logoUri } : require('../../assets/dw-logo.png')} style={styles.brandLogo} />
           <Text style={[styles.title, { color: colors.foreground }]}>{brandName(brand)}</Text>
           <Text style={[styles.sub, { color: colors.mutedForeground }]}>
-            Connect to your sand table on the local network.
+            {tr('Connect to your sand table on the local network.')}
           </Text>
 
           <View style={styles.form}>
             <Button
-              title="Try demo mode — no table needed"
+              title={tr('Try demo mode — no table needed')}
               icon="play-circle-outline"
               variant="secondary"
               onPress={() => {
                 addDemoBoard()
-                toast.success('Demo table ready — explore the app')
+                toast.success(tr('Demo table ready — explore the app'))
               }}
             />
           </View>
@@ -79,7 +80,7 @@ export function Onboarding() {
           {discoveryAvailable ? (
             <View style={styles.form}>
               <Button
-                title={scanning ? 'Scanning…' : 'Search Wi-Fi for tables'}
+                title={scanning ? tr('Scanning…') : tr('Search Wi-Fi for tables')}
                 icon={scanning ? undefined : 'wifi-find'}
                 loading={scanning && found.length === 0}
                 onPress={scanning ? stop : start}
@@ -101,8 +102,8 @@ export function Onboarding() {
               {found.length === 0 ? (
                 <Text style={{ color: colors.mutedForeground, fontSize: font.size.xs, textAlign: 'center' }}>
                   {scanning
-                    ? 'Looking for tables on your Wi-Fi…'
-                    : 'No tables found yet — make sure the phone and table share the same Wi-Fi, or add one below.'}
+                    ? tr('Looking for tables on your Wi-Fi…')
+                    : tr('No tables found yet — make sure the phone and table share the same Wi-Fi, or add one below.')}
                 </Text>
               ) : null}
             </View>
@@ -110,7 +111,7 @@ export function Onboarding() {
 
           <View style={styles.divider}>
             <View style={[styles.line, { backgroundColor: colors.border }]} />
-            <Text style={{ color: colors.mutedForeground, fontSize: font.size.xs }}>or enter manually</Text>
+            <Text style={{ color: colors.mutedForeground, fontSize: font.size.xs }}>{tr('or enter manually')}</Text>
             <View style={[styles.line, { backgroundColor: colors.border }]} />
           </View>
 
@@ -118,7 +119,7 @@ export function Onboarding() {
             <TextInput
               value={name}
               onChangeText={setName}
-              placeholder="Name (optional)"
+              placeholder={tr('Name (optional)')}
               placeholderTextColor={colors.mutedForeground}
               style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground }]}
             />
@@ -128,11 +129,11 @@ export function Onboarding() {
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
-              placeholder="IP or host (e.g. 192.168.68.160)"
+              placeholder={tr('IP or host (e.g. 192.168.68.160)')}
               placeholderTextColor={colors.mutedForeground}
               style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground }]}
             />
-            <Button title="Connect" icon="wifi-tethering" variant={discoveryAvailable ? 'secondary' : undefined} loading={busy} onPress={connect} />
+            <Button title={tr('Connect')} icon="wifi-tethering" variant={discoveryAvailable ? 'secondary' : undefined} loading={busy} onPress={connect} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

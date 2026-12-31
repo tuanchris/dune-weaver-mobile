@@ -27,16 +27,18 @@ import { useBoardAction } from '../lib/useBoardAction'
 import { pauseToSeconds } from '../lib/pauseUnits'
 import { userMessage } from '../lib/errors'
 import { radius, spacing, font } from '../theme'
+import { tr, trn } from '../i18n'
 
 // The ONE editor sheet's pages: iOS can't present a second sheet over it, so
 // the pickers are in-sheet sub-pages.
 type Page = 'create' | 'edit' | 'add' | 'clear' | 'copy'
 const PAGE_TITLE: Record<Exclude<Page, 'edit'>, string> = {
-  create: 'New playlist',
-  add: 'Add patterns',
-  clear: 'Clear before each pattern',
-  copy: 'Copy to table',
+  get create() { return tr('New playlist') },
+  get add() { return tr('Add patterns') },
+  get clear() { return tr('Clear before each pattern') },
+  get copy() { return tr('Copy to table') },
 }
+// i18n: 'sec', 'min', 'hr'
 const UNITS: PauseUnit[] = ['sec', 'min', 'hr']
 
 /** How a playlist plays until the user says otherwise: repeat forever, shuffled,
@@ -129,7 +131,7 @@ export function PlaylistsScreen() {
   // records it) — tell the user, then it refreshes when the table is free.
   const refreshPlaylists = useCallback(() => {
     if (isBusy(useStatus.getState().status)) {
-      toast.info('Table is running — playlists will refresh when it’s idle')
+      toast.info(tr('Table is running — playlists will refresh when it’s idle'))
     }
     // Re-read every cover too: a playlist edited elsewhere (the web app) would keep a stale one.
     load(true).then(() => { if (base) fillPlaylistCovers(base, useLibrary.getState().tablePlaylists, true) })
@@ -166,7 +168,7 @@ export function PlaylistsScreen() {
     if (!base) return
     const trimmed = newName.trim()
     if (!trimmed) {
-      toast.error('Name the playlist')
+      toast.error(tr('Name the playlist'))
       return
     }
     setBusy(true)
@@ -235,10 +237,10 @@ export function PlaylistsScreen() {
       setSheetOpen(false)
       return
     }
-    Alert.alert('Save changes?', `“${name}” has unsaved changes to its pattern list.`, [
-      { text: 'Keep editing', style: 'cancel' },
+    Alert.alert(tr('Save changes?'), tr('“{x}” has unsaved changes to its pattern list.', { x: name }), [
+      { text: tr('Keep editing'), style: 'cancel' },
       {
-        text: 'Discard',
+        text: tr('Discard'),
         style: 'destructive',
         onPress: () => {
           setItems(baseline)
@@ -246,12 +248,12 @@ export function PlaylistsScreen() {
         },
       },
       {
-        text: 'Save',
+        text: tr('Save'),
         isPreferred: true,
         onPress: async () => {
           const ok = await commitItems()
           if (ok) {
-            toast.success('Playlist saved')
+            toast.success(tr('Playlist saved'))
             setSheetOpen(false)
           }
           // failed write: keep the sheet open with the edits; the error toast draws above it
@@ -262,7 +264,7 @@ export function PlaylistsScreen() {
 
   // Header Save commits and stays open — Play lives in this sheet.
   const save = async () => {
-    if (await commitItems()) toast.success('Playlist saved')
+    if (await commitItems()) toast.success(tr('Playlist saved'))
   }
 
   const removeItem = (i: number) => setItems(items.filter((_, idx) => idx !== i))
@@ -325,7 +327,7 @@ export function PlaylistsScreen() {
   const run = async () => {
     if (!base || !current || items.length === 0) return
     if (syncing) {
-      toast.error('Syncing previews from the table — try again in a moment.')
+      toast.error(tr('Syncing previews from the table — try again in a moment.'))
       return
     }
     if (dirty) {
@@ -340,7 +342,7 @@ export function PlaylistsScreen() {
       await board.setPlaylistPause(base, pauseToSeconds(pref.pauseTime, pref.pauseUnit))
       await board.setPlaylistClearPattern(base, pref.clearMode)
       await board.runPlaylist(base, current)
-      toast.success(`Started ${name}`)
+      toast.success(tr('Started {x}', { x: name }))
       setSheetOpen(false)
       setTimeout(refreshStatus, 400)
     } catch (e) {
@@ -361,14 +363,14 @@ export function PlaylistsScreen() {
       const res = await copyPlaylistTo(targetBase, playlistName(current), items)
       if (res.dropped.length > 0) {
         toast.info(
-          `Copied “${name}” to ${targetName} — skipped ${res.dropped.length} pattern${res.dropped.length > 1 ? 's' : ''} that table doesn’t have`
+          trn(res.dropped.length, 'Copied “{name}” to {table} — skipped {n} pattern that table doesn’t have', 'Copied “{name}” to {table} — skipped {n} patterns that table doesn’t have', { name, table: targetName })
         )
       } else {
-        toast.success(`Copied “${name}” to ${targetName}`)
+        toast.success(tr('Copied “{name}” to {table}', { name, table: targetName }))
       }
       setPage('edit')
     } catch (e) {
-      toast.error(userMessage(e, `copy the playlist to ${targetName}`))
+      toast.error(userMessage(e, 'copy the playlist to {name}', { name: targetName }))
     } finally {
       setBusy(false)
     }
@@ -377,16 +379,16 @@ export function PlaylistsScreen() {
   const del = () => {
     if (!base || !current) return
     const target = current
-    Alert.alert('Delete playlist', `Delete "${playlistName(target)}"?`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(tr('Delete playlist'), tr('Delete "{target}"?', { target: playlistName(target) }), [
+      { text: tr('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: tr('Delete'),
         style: 'destructive',
         onPress: async () => {
           setBusy(true)
           try {
             await deletePlaylist(base, target)
-            toast.success('Deleted')
+            toast.success(tr('Deleted'))
             setSheetOpen(false)
             await load(true)
           } catch (e) {
@@ -402,7 +404,7 @@ export function PlaylistsScreen() {
   if (!base) {
     return (
       <Screen>
-        <EmptyState icon="cable" text="No table connected." />
+        <EmptyState icon="cable" text={tr('No table connected.')} />
       </Screen>
     )
   }
@@ -419,31 +421,31 @@ export function PlaylistsScreen() {
   const options = (
     <View style={[styles.options, { backgroundColor: colors.card, borderColor: colors.border }]}>
       <View style={styles.toggleRow}>
-        <Text style={[styles.optionLabel, { flex: 1, color: colors.foreground }]}>Shuffle</Text>
+        <Text style={[styles.optionLabel, { flex: 1, color: colors.foreground }]}>{tr('Shuffle')}</Text>
         <Toggle value={pref.shuffle} onValueChange={(v) => updatePref({ shuffle: v })} />
       </View>
       <View style={styles.toggleRow}>
-        <Text style={[styles.optionLabel, { flex: 1, color: colors.foreground }]}>Repeat</Text>
+        <Text style={[styles.optionLabel, { flex: 1, color: colors.foreground }]}>{tr('Repeat')}</Text>
         <Toggle value={pref.loop} onValueChange={(v) => updatePref({ loop: v })} />
       </View>
       <View style={[styles.optionDivider, { backgroundColor: colors.border }]} />
-      <Text style={[styles.optionLabel, { color: colors.foreground }]}>Pause between patterns</Text>
+      <Text style={[styles.optionLabel, { color: colors.foreground }]}>{tr('Pause between patterns')}</Text>
       <View style={styles.pauseRow}>
-        <IconButton icon="remove" label="Shorter pause" onPress={() => updatePref({ pauseTime: Math.max(0, pref.pauseTime - pauseStep) })} />
+        <IconButton icon="remove" label={tr('Shorter pause')} onPress={() => updatePref({ pauseTime: Math.max(0, pref.pauseTime - pauseStep) })} />
         <Text style={[styles.pauseValue, { color: colors.foreground }]}>{pref.pauseTime}</Text>
-        <IconButton icon="add" label="Longer pause" onPress={() => updatePref({ pauseTime: pref.pauseTime + pauseStep })} />
+        <IconButton icon="add" label={tr('Longer pause')} onPress={() => updatePref({ pauseTime: pref.pauseTime + pauseStep })} />
         <View style={{ flex: 1 }} />
         {/* Inline segments, not a Select: a Select would stack a second sheet. */}
         <Segmented
           value={pref.pauseUnit}
-          options={UNITS.map((u) => ({ value: u, label: u }))}
+          options={UNITS.map((u) => ({ value: u, label: tr(u) }))}
           // Round when leaving hours so a 0.5 step doesn't carry into sec/min.
           onChange={(u) => updatePref({ pauseUnit: u, pauseTime: u === 'hr' ? pref.pauseTime : Math.round(pref.pauseTime) })}
         />
       </View>
       <View style={[styles.optionDivider, { backgroundColor: colors.border }]} />
       <Pressable onPress={() => setPage('clear')} style={styles.clearRow}>
-        <Text style={[styles.optionLabel, { flex: 1, color: colors.foreground }]}>Clear before each pattern</Text>
+        <Text style={[styles.optionLabel, { flex: 1, color: colors.foreground }]}>{tr('Clear before each pattern')}</Text>
         <Text style={{ color: colors.mutedForeground, fontSize: font.size.md }}>{clearLabel}</Text>
         <MaterialIcons name="chevron-right" size={22} color={colors.mutedForeground} />
       </Pressable>
@@ -456,20 +458,20 @@ export function PlaylistsScreen() {
       {copyTargets.length > 0 ? (
         <Pressable onPress={() => setPage('copy')} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.footerRow, pressed && { backgroundColor: colors.cardElevated }]}>
           <MaterialIcons name="content-copy" size={20} color={colors.foreground} />
-          <Text style={[styles.optionLabel, { flex: 1, color: colors.foreground }]}>Copy to another table</Text>
+          <Text style={[styles.optionLabel, { flex: 1, color: colors.foreground }]}>{tr('Copy to another table')}</Text>
           <MaterialIcons name="chevron-right" size={22} color={colors.mutedForeground} />
         </Pressable>
       ) : null}
       {copyTargets.length > 0 ? <View style={[styles.optionDivider, { backgroundColor: colors.border }]} /> : null}
       <Pressable onPress={del} disabled={busy} accessibilityRole="button" style={({ pressed }) => [styles.footerRow, pressed && { backgroundColor: colors.cardElevated }]}>
         <MaterialIcons name="delete-outline" size={20} color={colors.destructive} />
-        <Text style={[styles.optionLabel, { flex: 1, color: colors.destructive }]}>Delete playlist</Text>
+        <Text style={[styles.optionLabel, { flex: 1, color: colors.destructive }]}>{tr('Delete playlist')}</Text>
       </Pressable>
     </View>
   )
 
   return (
-    <Screen title="Playlists" action={<Button title="New" icon="add" onPress={openCreate} />}>
+    <Screen title={tr('Playlists')} action={<Button title={tr('New')} icon="add" onPress={openCreate} />}>
       <FlatList
         data={playlists}
         keyExtractor={(p) => p}
@@ -477,15 +479,15 @@ export function PlaylistsScreen() {
         refreshControl={<RefreshControl refreshing={loading} onRefresh={refreshPlaylists} tintColor={colors.primary} />}
         ListEmptyComponent={
           loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} /> : (
-            <EmptyState icon="playlist-remove" text="No playlists. Tap “New” to create one." />
+            <EmptyState icon="playlist-remove" text={tr('No playlists. Tap “New” to create one.')} />
           )
         }
         renderItem={({ item }) => {
           const cover = covers?.[item]
           const playing = item === playingFile && activePlaylist
           const sub = playing
-            ? `Playing · ${activePlaylist.index + 1} of ${activePlaylist.total}`
-            : cover ? `${cover.n} pattern${cover.n === 1 ? '' : 's'}` : null
+            ? tr('Playing · {index} of {total}', { index: activePlaylist.index + 1, total: activePlaylist.total })
+            : cover ? trn(cover.n, '{n} pattern', '{n} patterns') : null
           return (
             <Pressable
               onPress={() => openDetail(item)}
@@ -517,11 +519,11 @@ export function PlaylistsScreen() {
         title={page === 'edit' ? name : PAGE_TITLE[page]}
         onBack={subPage ? () => setPage('edit') : undefined}
         // Sub-pages show Back instead; a clean editor gets the default ✕.
-        leading={page === 'create' || dirty ? <SheetButton title="Cancel" onPress={closeDetail} /> : undefined}
+        leading={page === 'create' || dirty ? <SheetButton title={tr('Cancel')} onPress={closeDetail} /> : undefined}
         trailing={
-          page === 'create' ? <SheetButton prominent title="Create" loading={busy} disabled={!newName.trim()} onPress={createPlaylist} />
-          : page === 'add' ? <SheetButton prominent title="Add" onPress={confirmPicker} />
-          : page === 'edit' && dirty ? <SheetButton prominent title="Save" loading={busy} onPress={save} />
+          page === 'create' ? <SheetButton prominent title={tr('Create')} loading={busy} disabled={!newName.trim()} onPress={createPlaylist} />
+          : page === 'add' ? <SheetButton prominent title={tr('Add')} onPress={confirmPicker} />
+          : page === 'edit' && dirty ? <SheetButton prominent title={tr('Save')} loading={busy} onPress={save} />
           : undefined
         }
       >
@@ -531,7 +533,7 @@ export function PlaylistsScreen() {
               value={newName}
               onChangeText={setNewName}
               autoFocus
-              placeholder="Playlist name"
+              placeholder={tr('Playlist name')}
               placeholderTextColor={colors.mutedForeground}
               onSubmitEditing={createPlaylist}
               style={[styles.input, { color: colors.foreground, backgroundColor: colors.inputBackground, borderColor: colors.border }]}
@@ -543,9 +545,9 @@ export function PlaylistsScreen() {
           <View style={{ flex: 1 }}>
             <View style={styles.detailSub}>
               <Text style={{ flex: 1, color: dirty ? colors.foreground : colors.mutedForeground, fontSize: font.size.sm }}>
-                {items.length} pattern{items.length === 1 ? '' : 's'}{dirty ? ' · unsaved' : ''}
+                {trn(items.length, '{n} pattern', '{n} patterns')}{dirty ? ` · ${tr('unsaved')}` : ''}
               </Text>
-              <Button title="Add patterns" icon="add" variant="secondary" onPress={openPicker} />
+              <Button title={tr('Add patterns')} icon="add" variant="secondary" onPress={openPicker} />
             </View>
 
             <SheetGridSize>
@@ -560,7 +562,7 @@ export function PlaylistsScreen() {
                   ListHeaderComponent={options}
                   ListFooterComponent={footer}
                   ListEmptyComponent={
-                    <EmptyState icon="library-music" text="Empty playlist. Tap “Add patterns” to get started." />
+                    <EmptyState icon="library-music" text={tr('Empty playlist. Tap “Add patterns” to get started.')} />
                   }
                   renderItem={({ item, index }) => (
                     <View style={[styles.gridCell, { flex: 1 / cols }]}>
@@ -582,7 +584,7 @@ export function PlaylistsScreen() {
 
             {/* Pinned in flow at the sheet's bottom (thumb reach); never floats over the grid. */}
             <View style={[styles.playBar, { borderColor: colors.border }]}>
-              <Button title="Play" icon="play-arrow" onPress={run} loading={busy} disabled={items.length === 0 || syncing || receiving} />
+              <Button title={tr('Play')} icon="play-arrow" onPress={run} loading={busy} disabled={items.length === 0 || syncing || receiving} />
             </View>
           </View>
         ) : null}
@@ -614,7 +616,7 @@ export function PlaylistsScreen() {
         {page === 'copy' ? (
           <ScrollView contentContainerStyle={{ padding: spacing.md, gap: spacing.sm }}>
             <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-              Copies “{name}” ({items.length} pattern{items.length === 1 ? '' : 's'}) to another table, matched to that table’s own patterns by file name. Patterns it doesn’t have are left out.
+              {trn(items.length, 'Copies “{name}” ({n} pattern) to another table, matched to that table’s own patterns by file name. Patterns it doesn’t have are left out.', 'Copies “{name}” ({n} patterns) to another table, matched to that table’s own patterns by file name. Patterns it doesn’t have are left out.', { name })}
             </Text>
             {copyTargets.map((b) => (
               <Pressable
@@ -642,7 +644,7 @@ export function PlaylistsScreen() {
                 <TextInput
                   value={pickerQuery}
                   onChangeText={setPickerQuery}
-                  placeholder={pickerTag ? `Search in ${pickerTag}` : 'Search'}
+                  placeholder={pickerTag ? tr('Search in {pickerTag}', { pickerTag }) : tr('Search')}
                   placeholderTextColor={colors.mutedForeground}
                   autoCorrect={false}
                   autoCapitalize="none"
@@ -657,7 +659,7 @@ export function PlaylistsScreen() {
                 style={[styles.selectAll, { backgroundColor: colors.card, borderColor: colors.border, opacity: pickerVisible.length === 0 ? 0.5 : 1 }]}
               >
                 <MaterialIcons name={allPickedVisible ? 'remove-done' : 'done-all'} size={18} color={colors.foreground} />
-                <Text style={{ color: colors.foreground, fontSize: font.size.sm }}>{allPickedVisible ? 'None' : 'All'}</Text>
+                <Text style={{ color: colors.foreground, fontSize: font.size.sm }}>{allPickedVisible ? tr('None') : tr('All')}</Text>
               </Pressable>
             </View>
 
@@ -671,7 +673,7 @@ export function PlaylistsScreen() {
                       onPress={() => setPickerTag(on ? null : t)}
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${t}, ${n} patterns`}
+                      accessibilityLabel={`${t}, ${trn(n, '{n} patterns', '{n} patterns')}`}
                       style={({ pressed }) => [
                         styles.tagChip,
                         on ? { backgroundColor: colors.primary, borderColor: colors.primary } : { backgroundColor: colors.card, borderColor: colors.border },
@@ -701,7 +703,7 @@ export function PlaylistsScreen() {
                   ListEmptyComponent={
                     <EmptyState
                       icon="grid-off"
-                      text={tablePatterns.length === 0 ? 'No patterns on the table. Send some from Browse first.' : 'No matches'}
+                      text={tablePatterns.length === 0 ? tr('No patterns on the table. Send some from Browse first.') : tr('No matches')}
                     />
                   }
                   renderItem={({ item }) => {

@@ -5,6 +5,7 @@ import { thrToXY } from './thrGeometry.mjs'
 import { isGcode, parseGcode } from './gcode'
 import type { Point } from '../stores/useLibrary'
 import { bareName } from '../stores/useLibrary'
+import { tr } from '../i18n'
 
 export interface ImportedThr {
   name: string // "X.thr"
@@ -40,7 +41,7 @@ export function savePatternText(rawName: string, text: string, rect: boolean): I
   if (rect ? !isGcode(name) : !/\.thr$/i.test(name)) name = `${name}${rect ? '.gcode' : '.thr'}`
 
   const xy = (rect ? parseGcode(text) : thrToXY(text)) as Point[]
-  if (xy.length === 0) throw new Error(`not a valid ${rect ? 'G-code' : '.thr'} file`)
+  if (xy.length === 0) throw new Error(tr('not a valid {kind} file', { kind: rect ? 'G-code' : '.thr' }))
 
   // Store the file verbatim, full-resolution.
   const dir = new Directory(Paths.document, 'thr')

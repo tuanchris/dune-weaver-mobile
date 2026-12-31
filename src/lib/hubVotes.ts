@@ -8,6 +8,7 @@
  */
 import { create } from 'zustand'
 import { SITE, hubFetch } from './hubAuth'
+import { tr } from '../i18n'
 
 export type HubVoteValue = -1 | 0 | 1
 
@@ -53,7 +54,7 @@ export async function castHubVote(id: string, vote: 1 | -1): Promise<void> {
     body: JSON.stringify({ patternId: id, vote }),
   })
   const body = (await res.json().catch(() => ({}))) as { vote?: HubVoteValue; count?: number; error?: string }
-  if (!res.ok || typeof body.count !== 'number') throw new Error(body.error ?? `The vote didn’t go through (HTTP ${res.status})`)
+  if (!res.ok || typeof body.count !== 'number') throw new Error(body.error ?? tr('The vote didn’t go through (HTTP {status})', { status: res.status }))
   const s = useHubVotes.getState()
   useHubVotes.setState({ counts: { ...s.counts, [id]: body.count }, mine: { ...s.mine, [id]: body.vote ?? 0 } })
 }

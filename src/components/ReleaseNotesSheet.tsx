@@ -11,6 +11,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { useTheme } from '../stores/useTheme'
 import { Sheet } from './Sheet'
 import { radius, spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 export interface NotesEntry {
   /** Version label, shown in mono like every other version in the app. */
@@ -138,7 +139,7 @@ export function ReleaseNotesSheet({
   title,
   entries,
   loading = false,
-  emptyText = 'No release notes to show.',
+  emptyText = tr('No release notes to show.'),
   onClose,
 }: {
   visible: boolean

@@ -8,6 +8,7 @@ import { Card } from '../../components/ui'
 import { CREATE_TEXT } from '../../components/TextGenerator'
 import { SettingsPage } from './SettingsPage'
 import { font, radius, spacing } from '../../theme'
+import { tr } from '../../i18n'
 
 /**
  * A round table's size (lib/tableSize.ts): its model's, from the config name the
@@ -25,7 +26,7 @@ export function TableSizeSettings(): React.JSX.Element {
   const [custom, setCustom] = useState(!!active?.size && !preset)
   const [diameter, setDiameter] = useState(String(size.diameter))
   const [ball, setBall] = useState(String(size.ball))
-  if (!active) return <SettingsPage title="Table size">{null}</SettingsPage>
+  if (!active) return <SettingsPage title={tr('Table size')}>{null}</SettingsPage>
 
   const choose = (s: { diameter: number; ball: number } | null) => {
     setCustom(false)
@@ -46,8 +47,10 @@ export function TableSizeSettings(): React.JSX.Element {
   }
 
   const said = active.model
-    ? `The table reports “${active.model}”${model ? `: a ${model.label}.` : ', a model the app doesn’t know, so it’s taken for a DW Pro.'}`
-    : 'The table hasn’t said which model it is yet. It does once it’s connected and idle.'
+    ? model
+      ? tr('The table reports “{model}”: a {label}.', { model: active.model, label: model.label })
+      : tr('The table reports “{model}”, a model the app doesn’t know, so it’s taken for a DW Pro.', { model: active.model })
+    : tr('The table hasn’t said which model it is yet. It does once it’s connected and idle.')
   const Row = ({ label, detail, on, onPress }: { label: string; detail: string; on: boolean; onPress: () => void }) => (
     <Pressable
       onPress={onPress}
@@ -65,48 +68,47 @@ export function TableSizeSettings(): React.JSX.Element {
   const fromTable = model ?? MODELS[2]
 
   return (
-    <SettingsPage title="Table size" table>
+    <SettingsPage title={tr('Table size')} table>
       <Card style={styles.card}>
         <Text style={[styles.body, { color: colors.foreground }]}>
-          {CREATE_TEXT ? 'Create sizes text for the table: how closely it rakes, the gap it keeps round finished letters, and when letters get too small to read. ' : ''}
-          Sand previews are simulated on a table this size, and the Pattern Hub picks the version of each pattern made for it: a DW Gold, or any size
-          between a Mini Pro and a Pro, takes the DW Pro ones unless you switch them in the hub.
+          {CREATE_TEXT ? `${tr('Create sizes text for the table: how closely it rakes, the gap it keeps round finished letters, and when letters get too small to read.')} ` : ''}
+          {tr('Sand previews are simulated on a table this size, and the Pattern Hub picks the version of each pattern made for it: a DW Gold, or any size between a Mini Pro and a Pro, takes the DW Pro ones unless you switch them in the hub.')}
         </Text>
         <Text style={[styles.hint, { color: colors.mutedForeground }]}>{said}</Text>
-        <Row label="From the table" detail={`${fromTable.label}: ${fromTable.diameter} mm of sand, ${fromTable.ball} mm ball`} on={!active.size && !custom} onPress={() => choose(null)} />
+        <Row label={tr('From the table')} detail={tr('{label}: {diameter} mm of sand, {ball} mm ball', { label: fromTable.label, diameter: fromTable.diameter, ball: fromTable.ball })} on={!active.size && !custom} onPress={() => choose(null)} />
         {MODELS.map((m) => (
-          <Row key={m.id} label={m.label} detail={`${m.diameter} mm of sand, ${m.ball} mm ball`} on={!custom && preset?.id === m.id} onPress={() => choose({ diameter: m.diameter, ball: m.ball })} />
+          <Row key={m.id} label={m.label} detail={tr('{diameter} mm of sand, {ball} mm ball', { diameter: m.diameter, ball: m.ball })} on={!custom && preset?.id === m.id} onPress={() => choose({ diameter: m.diameter, ball: m.ball })} />
         ))}
-        <Row label="Custom" detail="Your own build" on={custom} onPress={() => setCustom(true)} />
+        <Row label={tr('Custom')} detail={tr('Your own build')} on={custom} onPress={() => setCustom(true)} />
         {custom ? (
           <View style={styles.fields}>
             <View style={styles.flex}>
-              <Text style={[styles.label, { color: colors.foreground }]}>Sand diameter (mm)</Text>
+              <Text style={[styles.label, { color: colors.foreground }]}>{tr('Sand diameter (mm)')}</Text>
               <TextInput
                 value={diameter}
                 onChangeText={setDiameter}
                 onBlur={commit}
                 keyboardType="number-pad"
                 returnKeyType="done"
-                accessibilityLabel="Sand diameter in millimetres"
+                accessibilityLabel={tr('Sand diameter in millimetres')}
                 style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground }]}
               />
             </View>
             <View style={styles.flex}>
-              <Text style={[styles.label, { color: colors.foreground }]}>Ball (mm)</Text>
+              <Text style={[styles.label, { color: colors.foreground }]}>{tr('Ball (mm)')}</Text>
               <TextInput
                 value={ball}
                 onChangeText={setBall}
                 onBlur={commit}
                 keyboardType="decimal-pad"
                 returnKeyType="done"
-                accessibilityLabel="Ball diameter in millimetres"
+                accessibilityLabel={tr('Ball diameter in millimetres')}
                 style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground }]}
               />
             </View>
           </View>
         ) : null}
-        <Text style={[styles.hint, { color: colors.mutedForeground }]}>Stored on this phone, for this table.</Text>
+        <Text style={[styles.hint, { color: colors.mutedForeground }]}>{tr('Stored on this phone, for this table.')}</Text>
       </Card>
     </SettingsPage>
   )

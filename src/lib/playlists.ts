@@ -3,6 +3,7 @@ import { isBusy, translateStatus } from '../api/status'
 import { patternKey, useLibrary } from '../stores/useLibrary'
 import { usePreviews } from '../stores/usePreviews'
 import { SdBusyError, assertSdIdle } from './sd'
+import { tr } from '../i18n'
 
 const DIR = '/playlists/'
 
@@ -130,7 +131,7 @@ export async function copyPlaylistTo(targetBase: string, name: string, items: st
     else dropped.push(key)
   }
   if (kept.length === 0) {
-    throw new Error('none of its patterns are on that table')
+    throw new Error(tr('none of its patterns are on that table'))
   }
 
   const fname = fileName(name)

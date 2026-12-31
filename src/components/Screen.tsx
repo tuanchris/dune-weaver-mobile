@@ -10,6 +10,7 @@ import { TablePill } from './TablePill'
 import { SyncBanner } from './SyncBanner'
 import { NATIVE_ACCESSORY, setScreenBox, setScreenWidth, useScreenTop, useSplit } from '../lib/layout'
 import { spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 /**
  * App chrome shared by every tab screen, mirroring the dw web UI:
@@ -63,7 +64,7 @@ export function Screen({
               onPress={back.onPress}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={`Back to ${back.label}`}
+              accessibilityLabel={tr('Back to {label}', { label: back.label })}
               style={({ pressed }) => [styles.back, { opacity: pressed ? 0.6 : 1 }]}
             >
               <MaterialIcons name="chevron-left" size={30} color={colors.primary} />

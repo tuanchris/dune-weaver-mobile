@@ -13,6 +13,7 @@ import * as WebBrowser from 'expo-web-browser'
 import { base64url, verifierFrom } from './pkce.mjs'
 import { toast } from '../stores/useToast'
 import { log } from '../stores/useAppLog'
+import { tr } from '../i18n'
 
 export const SITE = process.env.EXPO_PUBLIC_DW_SITE ?? 'https://duneweaver.com'
 const CLIENT_ID = 'duneweaver-app'
@@ -50,14 +51,14 @@ useHubAccount.subscribe((a) => void AsyncStorage.setItem(ACCOUNT_KEY, JSON.strin
 
 export class SignedOutError extends Error {
   constructor() {
-    super('Sign in with your duneweaver.com account to sync Pattern Hub patterns.')
+    super(tr('Sign in with your duneweaver.com account to sync Pattern Hub patterns.'))
     this.name = 'SignedOutError'
   }
 }
 
 export class NotMemberError extends Error {
   constructor() {
-    super('Pattern Hub downloads are for Dune Weaver plan owners.')
+    super(tr('Pattern Hub downloads are for Dune Weaver plan owners.'))
     this.name = 'NotMemberError'
   }
 }
@@ -116,7 +117,7 @@ async function refreshTokens(): Promise<string> {
   const res = await fetch(`${SITE}/api/oauth/token`, form({ grant_type: 'refresh_token', refresh_token: token, client_id: CLIENT_ID }))
   if (res.ok) return saveTokens(res)
   if ((await oauthError(res)) === 'invalid_grant') return endSession()
-  throw new Error('duneweaver.com had a problem. Try again in a moment.')
+  throw new Error(tr('duneweaver.com had a problem. Try again in a moment.'))
 }
 
 /** Single-flight: the site revokes the whole grant when an old refresh token is
@@ -230,12 +231,12 @@ async function exchangeCode(url: string): Promise<void> {
   // nothing pending, is that case, so there's nothing to say.
   if (!pending && (await SecureStore.getItemAsync(REFRESH_KEY, KEYCHAIN).catch(() => null))) return
   if (!pending || pending.state !== q.get('state') || !(Date.now() - pending.at < PENDING_TTL_MS)) {
-    throw new Error('That sign-in expired. Try again.')
+    throw new Error(tr('That sign-in expired. Try again.'))
   }
   const code = q.get('code')
   if (!code) {
     log.warn('hub', `oauth redirect: ${q.get('error') ?? 'no code'}`)
-    throw new Error("Sign-in didn't finish. Try again.")
+    throw new Error(tr('Sign-in didn\'t finish. Try again.'))
   }
   const res = await fetch(
     `${SITE}/api/oauth/token`,
@@ -243,13 +244,13 @@ async function exchangeCode(url: string): Promise<void> {
   )
   if (!res.ok) {
     await oauthError(res)
-    throw new Error("Couldn't finish signing in. Try again.")
+    throw new Error(tr('Couldn\'t finish signing in. Try again.'))
   }
   await saveTokens(res)
   await SecureStore.deleteItemAsync(PENDING_KEY, KEYCHAIN)
   await refreshAccount()
   const { email } = useHubAccount.getState()
-  toast.success(email ? `Signed in as ${email}` : 'Signed in to duneweaver.com')
+  toast.success(email ? tr('Signed in as {email}', { email }) : tr('Signed in to duneweaver.com'))
 }
 
 export async function signOut(): Promise<void> {

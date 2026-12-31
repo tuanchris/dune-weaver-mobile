@@ -21,6 +21,7 @@ import { useSplit } from '../lib/layout'
 import { MaterialIcons } from '@expo/vector-icons'
 import { Toaster } from './Toaster'
 import { font, radius, spacing } from '../theme'
+import { tr } from '../i18n'
 
 const SCRIM = 'rgba(0,0,0,0.5)'
 const NATIVE_DRIVER = Platform.OS !== 'web' // RNW has no native Animated module (warns)
@@ -145,13 +146,13 @@ export function Sheet({ visible, onClose, dismissible = true, variant = 'fit', t
   const header = title || leading || trailing || onBack ? (
     <View style={styles.header}>
       <View style={styles.side}>
-        {onBack ? <HeaderIcon icon="chevron-left" size={28} label="Back" onPress={onBack} /> : leading}
+        {onBack ? <HeaderIcon icon="chevron-left" size={28} label={tr('Back')} onPress={onBack} /> : leading}
       </View>
       {title ? (
         <Text numberOfLines={2} style={[styles.title, { color: colors.foreground }]}>{title}</Text>
       ) : null}
-      <View style={[styles.side, styles.sideEnd, !title && { flex: 0 }]}>
-        {trailing ?? (title ? <HeaderIcon icon="close" label="Close" onPress={onClose} /> : null)}
+      <View style={[styles.side, styles.sideEnd, !title && { flex: 0, minWidth: 0 }]}>
+        {trailing ?? (title ? <HeaderIcon icon="close" label={tr('Close')} onPress={onClose} /> : null)}
       </View>
     </View>
   ) : null
@@ -209,7 +210,7 @@ export function Sheet({ visible, onClose, dismissible = true, variant = 'fit', t
   return (
     <Modal visible={mounted} transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onBack ?? onClose}>
       {/* Split: the table's half stays uncovered and undimmed; a tap there closes, like the scrim. */}
-      {area ? <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" /> : null}
+      {area ? <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tr('Close')} /> : null}
       <View style={area ? { position: 'absolute', left: area.x, top: area.y, width: area.width, height: area.height } : StyleSheet.absoluteFill} pointerEvents="box-none">
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: SCRIM, opacity: scrim }]}>
           {/* Sibling BEHIND the sheet — wrapping the content in it would steal its scroll. */}
@@ -282,7 +283,7 @@ export function SheetButton({ title, onPress, prominent, disabled, loading }: { 
       {loading ? (
         <ActivityIndicator size="small" color={fg} />
       ) : (
-        <Text style={{ color: fg, fontSize: font.size.md, fontWeight: prominent ? font.weight.semibold : font.weight.medium }}>{title}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: fg, fontSize: font.size.md, fontWeight: prominent ? font.weight.semibold : font.weight.medium }}>{title}</Text>
       )}
     </Pressable>
   )
@@ -303,8 +304,9 @@ const styles = StyleSheet.create({
   },
   grabber: { width: 36, height: 5, borderRadius: 2.5, alignSelf: 'center', marginTop: spacing.sm, marginBottom: spacing.xs },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, minHeight: 52 },
-  side: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md }, // gap: keeps a neighbour's hitSlop off the icon beside it
+  // The sides share what the title leaves, so long buttons (Abbrechen · Erstellen) fit and the title stays centred.
+  side: { flex: 1, minWidth: '23%', flexDirection: 'row', alignItems: 'center', gap: spacing.md }, // gap: keeps a neighbour's hitSlop off the icon beside it
   sideEnd: { justifyContent: 'flex-end' },
-  title: { flex: 2, textAlign: 'center', fontSize: font.size.lg, fontWeight: font.weight.semibold },
+  title: { flexShrink: 1, textAlign: 'center', fontSize: font.size.lg, fontWeight: font.weight.semibold },
   btn: { minHeight: 34, paddingHorizontal: spacing.xs, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 })

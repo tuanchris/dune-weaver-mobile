@@ -1,5 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker'
 import { File } from 'expo-file-system'
+import { tr } from '../i18n'
 
 export interface CatalogImportResult {
   /** Raw pattern references from the file (the store normalizes via patternKey). */
@@ -34,14 +35,14 @@ export async function importCatalog(): Promise<CatalogImportResult | null> {
   try {
     text = await new File(asset.uri).text()
   } catch {
-    throw new Error("Couldn't read that file.")
+    throw new Error(tr('Couldn\'t read that file.'))
   }
 
   let data: unknown
   try {
     data = JSON.parse(text)
   } catch {
-    throw new Error("That file isn't valid JSON — pick the card's index.json.")
+    throw new Error(tr('That file isn\'t valid JSON — pick the card\'s index.json.'))
   }
 
   // Accept a bare array, or a { patterns: [...] } wrapper.
@@ -51,12 +52,12 @@ export async function importCatalog(): Promise<CatalogImportResult | null> {
       ? (data as { patterns: unknown[] }).patterns
       : null
   if (!list) {
-    throw new Error("That doesn't look like a pattern catalog (expected a list of patterns).")
+    throw new Error(tr('That doesn\'t look like a pattern catalog (expected a list of patterns).'))
   }
 
   const keys = list.filter((e): e is string => typeof e === 'string' && e.trim().length > 0)
   if (keys.length === 0) {
-    throw new Error('No patterns found in that file.')
+    throw new Error(tr('No patterns found in that file.'))
   }
   return { keys }
 }

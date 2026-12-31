@@ -21,6 +21,7 @@ assert.match(verifierFrom(webcrypto.getRandomValues(new Uint8Array(32))), /^[A-Z
 // hubAuth.ts, with a Map for SecureStore and a scripted fetch.
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const stubs = `
+const tr = (text, p) => text.replace(/\\{(\\w+)\\}/g, (m, k) => p?.[k] ?? m)
 import { base64url, verifierFrom } from '${pathToFileURL(path.join(ROOT, 'src/lib/pkce.mjs')).href}'
 export const store = new Map(), saved = new Map()
 const SecureStore = { AFTER_FIRST_UNLOCK: 0,

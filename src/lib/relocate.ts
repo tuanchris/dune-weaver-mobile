@@ -14,6 +14,7 @@ import { useBoards } from '../stores/useBoards'
 import { useStatus } from '../stores/useStatus'
 import { isDemoBase } from '../api/demoBoard'
 import { toast } from '../stores/useToast'
+import { tr } from '../i18n'
 
 /** How long the board must be unreachable before the first scan. */
 const OFFLINE_BEFORE_SCAN_MS = 12_000
@@ -57,7 +58,7 @@ export function useAutoRelocate(): void {
       })
       if (stillOffline && stillActive && match) {
         useBoards.getState().updateBase(active.id, match.base, match.name, match.mac)
-        toast.success(`${active.name} moved — reconnected at ${match.address}`)
+        toast.success(tr('{name} moved — reconnected at {address}', { name: active.name, address: match.address }))
         return
       }
       // No luck; if we're still offline, try again later.

@@ -3,6 +3,7 @@
 // set by hand (Settings › Table size), else its model's (from its config name,
 // `$/name`), else a DW Pro's. Sizes are the owner's: sand diameter (2026-11-10) / ball (2026-11-11).
 import type { Board } from '../stores/useBoards'
+import { tr } from '../i18n'
 
 export interface RoundSize {
   /** Sand diameter, mm. */
@@ -26,7 +27,7 @@ export function modelOf(name?: string): (typeof MODELS)[number] | null {
 
 /** A round table's size and where it came from. */
 export function roundSize(b?: Board | null): RoundSize & { from: 'set' | 'model' | 'default'; label: string } {
-  if (b?.size) return { ...b.size, from: 'set', label: `${b.size.diameter} mm` }
+  if (b?.size) return { ...b.size, from: 'set', label: tr('{diameter} mm', { diameter: b.size.diameter }) }
   const m = modelOf(b?.model)
   if (m) return { diameter: m.diameter, ball: m.ball, from: 'model', label: m.label }
   return { diameter: PRO.diameter, ball: PRO.ball, from: 'default', label: PRO.label }

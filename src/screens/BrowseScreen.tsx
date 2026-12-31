@@ -37,6 +37,7 @@ import { SCROLL_BOTTOM_PAD, thumbGrid, useScreenWidth } from '../lib/layout'
 import { Sheet, useAnySheetOpen } from '../components/Sheet'
 import { FullscreenPlayer } from '../components/FullscreenPlayer'
 import { radius, spacing, font } from '../theme'
+import { tr, trn, useLang } from '../i18n'
 
 // The clear run before a single pattern (dw's "Pre-Execution Action"). Random is
 // a playlist-only mode, so it's left out here.
@@ -161,11 +162,11 @@ export function BrowseScreen() {
     // Imported catalog is frozen — a board read would defeat the point. Point
     // the user at the switch instead of silently doing nothing.
     if (useLibrary.getState().catalogSource(base) === 'imported') {
-      toast.info('Using an imported catalog — switch it off in Settings to refresh from the table')
+      toast.info(tr('Using an imported catalog — switch it off in Settings to refresh from the table'))
       return
     }
     if (isBusy(useStatus.getState().status)) {
-      toast.info('Table is running — patterns will refresh when it’s idle')
+      toast.info(tr('Table is running — patterns will refresh when it’s idle'))
     }
     loadTable(base, true)
   }
@@ -213,7 +214,7 @@ export function BrowseScreen() {
   const taken = useCallback((n: string) => takenNames.has(nameKey(n)), [takenNames])
   const openGenerator = () => {
     // A rectangle's size comes from the table; it's read once it has been online.
-    if (rect && !travel) return toast.info('Connect to the table once so the app knows its size')
+    if (rect && !travel) return toast.info(tr('Connect to the table once so the app knows its size'))
     setGenOpen(true)
   }
 
@@ -265,10 +266,10 @@ export function BrowseScreen() {
   // Dropdown options: everything / favorites / on this phone / default (top-level) / each subfolder / each hub tag.
   const filterOptions = useMemo(
     (): { key: string; label: string; icon: 'apps' | 'favorite' | 'smartphone' | 'folder' | 'sell'; count?: number }[] => [
-      { key: ALL_FOLDERS, label: 'All patterns', icon: 'apps' },
-      { key: FAVORITES, label: 'Favorites', icon: 'favorite' as const },
-      ...(onPhone.size > 0 ? [{ key: ON_PHONE, label: 'On this phone', icon: 'smartphone' as const }] : []),
-      ...(folders.length > 0 && hasTopLevel ? [{ key: TOP_LEVEL, label: 'Default', icon: 'folder' as const }] : []),
+      { key: ALL_FOLDERS, label: tr('All patterns'), icon: 'apps' },
+      { key: FAVORITES, label: tr('Favorites'), icon: 'favorite' as const },
+      ...(onPhone.size > 0 ? [{ key: ON_PHONE, label: tr('On this phone'), icon: 'smartphone' as const }] : []),
+      ...(folders.length > 0 && hasTopLevel ? [{ key: TOP_LEVEL, label: tr('Default'), icon: 'folder' as const }] : []),
       ...folders.map((f) => ({ key: f, label: folderLabel(f), icon: 'folder' as const })),
       ...tags.map(([t, n]) => ({ key: TAG + t, label: t, icon: 'sell' as const, count: n })),
     ],
@@ -287,11 +288,11 @@ export function BrowseScreen() {
     try {
       assertNotSyncing()
       await board.runPattern(base, file, clearMode)
-      toast.success(`Running ${prettyName(file)}`)
+      toast.success(tr('Running {name}', { name: prettyName(file) }))
       setSelected(null)
       setTimeout(refreshStatus, 400)
     } catch (e) {
-      toast.error(clearMode === 'none' ? userMessage(e, 'run the pattern') : 'Run failed (clear needs a playlist config)')
+      toast.error(clearMode === 'none' ? userMessage(e, 'run the pattern') : tr('Run failed (clear needs a playlist config)'))
     } finally {
       setRunning(false)
     }
@@ -313,7 +314,7 @@ export function BrowseScreen() {
           await run(name)
           return
         }
-        toast.success(`Sent ${prettyName(name)} to table`)
+        toast.success(tr('Sent {name} to table', { name: prettyName(name) }))
         setSelected(null)
       } catch (e) {
         toast.error(userMessage(e, 'send the pattern'))
@@ -323,9 +324,9 @@ export function BrowseScreen() {
       }
     }
     if (replace) {
-      Alert.alert('Already on table', `"${prettyName(name)}" already exists on the table. Replace it?`, [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Replace', style: 'destructive', onPress: go },
+      Alert.alert(tr('Already on table'), tr('"{name}" already exists on the table. Replace it?', { name: prettyName(name) }), [
+        { text: tr('Cancel'), style: 'cancel' },
+        { text: tr('Replace'), style: 'destructive', onPress: go },
       ])
     } else {
       go()
@@ -340,7 +341,7 @@ export function BrowseScreen() {
       const { imported, failed } = result
       if (imported.length === 0) {
         const kind = rect ? 'G-code' : '.thr'
-        toast.error(failed.length ? `No valid ${kind} files (skipped ${failed.length})` : `No valid ${kind} files`)
+        toast.error(failed.length ? tr('No valid {kind} files (skipped {n})', { kind, n: failed.length }) : tr('No valid {kind} files', { kind }))
         return
       }
       // A single clean pick keeps the preview/confirm sheet (with push option).
@@ -351,8 +352,8 @@ export function BrowseScreen() {
       }
       // Multiple files: add them all to the library directly, then summarize.
       for (const p of imported) addImported(p.name, p.thrUri, p.sizeBytes, p.xy)
-      const added = `Added ${imported.length} pattern${imported.length > 1 ? 's' : ''} to library`
-      toast.success(failed.length ? `${added}, skipped ${failed.length} invalid` : added)
+      const added = trn(imported.length, 'Added {n} pattern to library', 'Added {n} patterns to library')
+      toast.success(failed.length ? tr('{added}, skipped {n} invalid', { added, n: failed.length }) : added)
     } catch (e) {
       toast.error(userMessage(e, 'import the pattern'))
     } finally {
@@ -366,10 +367,10 @@ export function BrowseScreen() {
     const onTable = onTableSet.has(file)
     const importedMatch = imported.find((p) => p.name === bareName(file))
     if (!onTable && !importedMatch) return
-    Alert.alert('Delete pattern', `Delete "${prettyName(file)}"?${onTable ? ' This removes it from the table.' : ''}`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(tr('Delete pattern'), `${tr('Delete "{name}"?', { name: prettyName(file) })}${onTable ? ` ${tr('This removes it from the table.')}` : ''}`, [
+      { text: tr('Cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: tr('Delete'),
         style: 'destructive',
         onPress: async () => {
           setDeleting(true)
@@ -381,7 +382,7 @@ export function BrowseScreen() {
               useLibrary.getState().removeTablePattern(file)
             }
             if (importedMatch) useLibrary.getState().remove(importedMatch.id)
-            toast.success('Deleted')
+            toast.success(tr('Deleted'))
             setSelected(null)
           } catch (e) {
             toast.error(userMessage(e, 'delete the pattern'))
@@ -405,7 +406,7 @@ export function BrowseScreen() {
       setSelected(p.name)
       await doPush(p.name)
     } else {
-      toast.success(`Added ${prettyName(p.name)} to library`)
+      toast.success(tr('Added {name} to library', { name: prettyName(p.name) }))
     }
   }
 
@@ -414,7 +415,7 @@ export function BrowseScreen() {
   if (!base) {
     return (
       <Screen>
-        <EmptyState icon="cable" text="No table connected. Add one in Settings." />
+        <EmptyState icon="cable" text={tr('No table connected. Add one in Settings.')} />
       </Screen>
     )
   }
@@ -472,24 +473,25 @@ export function BrowseScreen() {
   }
   // Play works for anything on the table, and for library patterns by sending them first.
   const canPlay = selOnTable || selInLibrary
+  const lang = useLang((s) => s.lang)
   const filterLabel = filterOptions.find((o) => o.key === filter)?.label ?? ''
   // Which tiles aren't on the table — only once we know what IS on it.
   const tableKnown = patterns.length > 0
   const where =
     !selected ? ''
-    : olderOnTable.has(selected) ? 'Updated on the Pattern Hub — Play sends the new one to the table first'
-    : selOnTable ? (folderOf(selected) ? `On the table · ${folderLabel(folderOf(selected))}` : 'On the table')
-    : selInLibrary ? 'On this phone — Play sends it to the table first'
-    : 'Not in your library or on the table.'
+    : olderOnTable.has(selected) ? tr('Updated on the Pattern Hub — Play sends the new one to the table first')
+    : selOnTable ? (folderOf(selected) ? `${tr('On the table')} · ${folderLabel(folderOf(selected))}` : tr('On the table'))
+    : selInLibrary ? tr('On this phone — Play sends it to the table first')
+    : tr('Not in your library or on the table.')
 
   return (
-    <Screen title="Browse" hideSync={hubTab}>
+    <Screen title={tr('Browse')} hideSync={hubTab}>
       {showHub ? (
         <View style={styles.tabRow}>
           <Segmented
             fill
             value={tab}
-            options={[{ value: 'library', label: 'Library' }, { value: 'hub', label: 'Pattern Hub', dot: newHub.length ? notification : undefined }]}
+            options={[{ value: 'library', label: tr('Library') }, { value: 'hub', label: 'Pattern Hub', dot: newHub.length ? notification : undefined }]}
             onChange={(t) => {
               setAddOpen(false)
               setTab(t)
@@ -509,7 +511,7 @@ export function BrowseScreen() {
             <TextInput
               value={query}
               onChangeText={setQuery}
-              placeholder={filterActive ? `Search in ${filterLabel}` : `Search ${libraryNames.length} patterns`}
+              placeholder={filterActive ? tr('Search in {filterLabel}', { filterLabel }) : tr('Search {n} patterns', { n: libraryNames.length })}
               placeholderTextColor={colors.mutedForeground}
               autoCorrect={false}
               autoCapitalize="none"
@@ -521,7 +523,7 @@ export function BrowseScreen() {
           <Pressable
             onPress={() => setFilterOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel={`Show and sort${filterActive ? ` (${filterLabel})` : ''}`}
+            accessibilityLabel={`${tr('Show and sort')}${filterActive ? ` (${filterLabel})` : ''}`}
             style={[
               styles.control,
               styles.iconBtn,
@@ -542,7 +544,7 @@ export function BrowseScreen() {
             }}
             disabled={importing}
             accessibilityRole="button"
-            accessibilityLabel={CREATE_TEXT ? 'Add patterns' : 'Import a pattern'}
+            accessibilityLabel={CREATE_TEXT ? tr('Add patterns') : tr('Import a pattern')}
             accessibilityState={CREATE_TEXT ? { expanded: addOpen } : undefined}
             style={({ pressed }) => [
               styles.control,
@@ -559,12 +561,12 @@ export function BrowseScreen() {
         </View>
 
         {/* Filter dropdown — bottom sheet listing All / Favorites / folders / tags */}
-        <Sheet visible={filterOpen} onClose={() => setFilterOpen(false)} title="Show">
+        <Sheet visible={filterOpen} onClose={() => setFilterOpen(false)} title={tr('Show')}>
           <View style={styles.sortRow}>
             <Segmented
               fill
               value={sort}
-              options={[{ value: 'added', label: 'Newest' }, { value: 'az', label: 'A–Z' }, { value: 'za', label: 'Z–A' }]}
+              options={[{ value: 'added', label: tr('Newest') }, { value: 'az', label: 'A–Z' }, { value: 'za', label: 'Z–A' }]}
               onChange={setSort}
             />
           </View>
@@ -590,7 +592,7 @@ export function BrowseScreen() {
                   style={[styles.filterRow, { backgroundColor: on ? colors.cardElevated : 'transparent' }]}
                 >
                   <MaterialIcons name={icon} size={20} color={colors.mutedForeground} />
-                  <Text style={[styles.filterLabel, { color: colors.foreground }]}>{label}</Text>
+                  <Text style={[styles.filterLabel, { color: colors.foreground }, (icon === 'sell' || icon === 'folder' || lang === 'en') && styles.titleCase]}>{label}</Text>
                   {count != null || (fav && hasFavorites) ? (
                     <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, fontFamily: font.family.mono }}>
                       {count ?? Object.keys(favorites).length}
@@ -616,9 +618,9 @@ export function BrowseScreen() {
             loading ? (
               <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
             ) : filter === FAVORITES && !hasFavorites ? (
-              <EmptyState icon="favorite-border" text="No favorites yet — tap the heart on a pattern." />
+              <EmptyState icon="favorite-border" text={tr('No favorites yet — tap the heart on a pattern.')} />
             ) : (
-              <EmptyState icon="grid-off" text={query.trim() ? `No patterns match “${query.trim()}”` : 'No patterns'} />
+              <EmptyState icon="grid-off" text={query.trim() ? tr('No patterns match “{query}”', { query: query.trim() }) : tr('No patterns')} />
             )
           }
           renderItem={({ item }) => (
@@ -626,8 +628,8 @@ export function BrowseScreen() {
               onPress={() => { setPage('detail'); setSelected(item) }}
               accessibilityRole="button"
               accessibilityLabel={
-                tableKnown && olderOnTable.has(item) ? `${prettyName(item)}, older copy on the table`
-                : tableKnown && !onTableSet.has(item) ? `${prettyName(item)}, not on the table`
+                tableKnown && olderOnTable.has(item) ? tr('{name}, older copy on the table', { name: prettyName(item) })
+                : tableKnown && !onTableSet.has(item) ? tr('{name}, not on the table', { name: prettyName(item) })
                 : prettyName(item)
               }
               style={[styles.tile, { flex: 1 / cols }]}
@@ -639,7 +641,7 @@ export function BrowseScreen() {
                 onPress={() => toggleFavorite(item)}
                 hitSlop={8}
                 accessibilityRole="button"
-                accessibilityLabel={favorites[item] ? `Remove ${prettyName(item)} from favorites` : `Add ${prettyName(item)} to favorites`}
+                accessibilityLabel={favorites[item] ? tr('Remove {name} from favorites', { name: prettyName(item) }) : tr('Add {name} to favorites', { name: prettyName(item) })}
                 style={[styles.favBadge, { backgroundColor: colors.card, borderColor: colors.border }]}
               >
                 <MaterialIcons
@@ -664,12 +666,12 @@ export function BrowseScreen() {
             "+" included, closes it. */}
         {addOpen ? (
           <>
-            <Pressable style={StyleSheet.absoluteFill} onPress={() => setAddOpen(false)} accessibilityLabel="Close menu" />
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setAddOpen(false)} accessibilityLabel={tr('Close menu')} />
             <View style={[styles.control, styles.addMenu, { top: addTop, backgroundColor: colors.cardElevated, borderColor: colors.border }]}>
               {(
                 [
-                  { icon: 'text-fields', label: 'Create from text', run: openGenerator },
-                  { icon: 'file-open', label: 'Import from file', run: doImport },
+                  { icon: 'text-fields', label: tr('Create from text'), run: openGenerator },
+                  { icon: 'file-open', label: tr('Import from file'), run: doImport },
                 ] as const
               ).map(({ icon, label, run }) => (
                 <Pressable
@@ -697,16 +699,16 @@ export function BrowseScreen() {
                 setAddOpen(true)
               }}
               accessibilityRole="button"
-              accessibilityLabel="New: create a pattern from text. Opens the add menu."
+              accessibilityLabel={tr('New: create a pattern from text. Opens the add menu.')}
               style={({ pressed }) => [styles.hintBody, pressed && { opacity: 0.8 }]}
             >
               <MaterialIcons name="text-fields" size={22} color={colors.primaryForeground} />
               <View style={styles.flexShrink}>
-                <Text style={[styles.hintTitle, { color: colors.primaryForeground }]}>New: write on your table</Text>
-                <Text style={[styles.hintText, { color: colors.primaryForeground }]}>Tap + to make a pattern from words and emoji.</Text>
+                <Text style={[styles.hintTitle, { color: colors.primaryForeground }]}>{tr('New: write on your table')}</Text>
+                <Text style={[styles.hintText, { color: colors.primaryForeground }]}>{tr('Tap + to make a pattern from words and emoji.')}</Text>
               </View>
             </Pressable>
-            <Pressable onPress={markCreateHintSeen} accessibilityRole="button" accessibilityLabel="Dismiss" hitSlop={8} style={styles.hintClose}>
+            <Pressable onPress={markCreateHintSeen} accessibilityRole="button" accessibilityLabel={tr('Dismiss')} hitSlop={8} style={styles.hintClose}>
               <MaterialIcons name="close" size={20} color={colors.primaryForeground} />
             </Pressable>
           </View>
@@ -726,18 +728,18 @@ export function BrowseScreen() {
           setSelected(null)
           setPage('detail')
         }}
-        title={page === 'clear' && !importPreview ? 'Before drawing' : sheetName ? prettyName(sheetName) : undefined}
+        title={page === 'clear' && !importPreview ? tr('Before drawing') : sheetName ? prettyName(sheetName) : undefined}
         onBack={page !== 'detail' && !importPreview ? () => setPage('detail') : undefined}
         trailing={
           importPreview || page !== 'detail' ? undefined : (
             <>
               <IconButton
                 icon={selected && favorites[selected] ? 'favorite' : 'favorite-border'}
-                label={selected && favorites[selected] ? 'Remove from favorites' : 'Add to favorites'}
+                label={selected && favorites[selected] ? tr('Remove from favorites') : tr('Add to favorites')}
                 color={selected && favorites[selected] ? colors.primary : colors.mutedForeground}
                 onPress={() => selected && toggleFavorite(selected)}
               />
-              <IconButton icon="close" label="Close" disabled={busy} onPress={() => setSelected(null)} />
+              <IconButton icon="close" label={tr('Close')} disabled={busy} onPress={() => setSelected(null)} />
             </>
           )
         }
@@ -752,8 +754,8 @@ export function BrowseScreen() {
               <PolarPattern name={importPreview.name} size={240} showRings />
             )}
             <View style={styles.sheetActions}>
-              <Button title="Add" icon="library-add" variant="secondary" onPress={() => confirmImport(false)} flex />
-              <Button title="Add & send" icon="cloud-upload" loading={!!pushing} onPress={() => confirmImport(true)} flex />
+              <Button title={tr('Add')} icon="library-add" variant="secondary" onPress={() => confirmImport(false)} flex />
+              <Button title={tr('Add & send')} icon="cloud-upload" loading={!!pushing} onPress={() => confirmImport(true)} flex />
             </View>
           </View>
         ) : page === 'preview' && selected ? (
@@ -797,7 +799,7 @@ export function BrowseScreen() {
                   }}
                   disabled={!selInLibrary}
                   accessibilityRole={selInLibrary ? 'button' : 'image'}
-                  accessibilityLabel={selInLibrary ? 'Preview drawing' : prettyName(selected)}
+                  accessibilityLabel={selInLibrary ? tr('Preview drawing') : prettyName(selected)}
                 >
                   {({ pressed }) => (
                     <View style={[styles.detailDisc, frame(heroW), { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.8 : 1 }]}>
@@ -817,7 +819,7 @@ export function BrowseScreen() {
                   <View style={[styles.pushFill, { width: `${Math.round(pushPct * 100)}%`, backgroundColor: colors.primary }]} />
                 </View>
                 <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, textAlign: 'center', marginTop: 4 }}>
-                  {pushPct >= 1 ? 'Waiting for the table to finish writing…' : `Sending to table · ${Math.round(pushPct * 100)}%`}
+                  {pushPct >= 1 ? tr('Waiting for the table to finish writing…') : tr('Sending to table · {pushPct}%', { pushPct: Math.round(pushPct * 100) })}
                 </Text>
               </View>
             ) : null}
@@ -829,15 +831,15 @@ export function BrowseScreen() {
                   onPress={() => setPage('clear')}
                   disabled={busy}
                   accessibilityRole="button"
-                  accessibilityLabel={`Before drawing, ${BEFORE_DRAWING.find((c) => c.mode === clearMode)?.label ?? ''}`}
+                  accessibilityLabel={tr('Before drawing, {label}', { label: BEFORE_DRAWING.find((c) => c.mode === clearMode)?.label ?? '' })}
                   style={({ pressed }) => [styles.clearRow, { borderColor: colors.border, backgroundColor: pressed ? colors.cardElevated : 'transparent', opacity: busy ? 0.5 : 1 }]}
                 >
-                  <Text style={{ flex: 1, color: colors.foreground, fontSize: font.size.md }}>Before drawing</Text>
+                  <Text style={{ flex: 1, color: colors.foreground, fontSize: font.size.md }}>{tr('Before drawing')}</Text>
                   <Text style={{ color: colors.mutedForeground, fontSize: font.size.md }}>{BEFORE_DRAWING.find((c) => c.mode === clearMode)?.label}</Text>
                   <MaterialIcons name="chevron-right" size={22} color={colors.mutedForeground} />
                 </Pressable>
                 <Button
-                  title="Play"
+                  title={tr('Play')}
                   icon="play-arrow"
                   loading={running || pushing === 'play'}
                   disabled={busy}
@@ -848,12 +850,12 @@ export function BrowseScreen() {
 
             <View style={[styles.detailActions, { marginTop: spacing.sm }]}>
               {selInLibrary && selOnTable ? (
-                <Button title="Re-send to table" icon="cloud-upload" variant="secondary" loading={pushing === 'send'} disabled={busy} onPress={() => selected && doPush(selected)} />
+                <Button title={tr('Re-send to table')} icon="cloud-upload" variant="secondary" loading={pushing === 'send'} disabled={busy} onPress={() => selected && doPush(selected)} />
               ) : selInLibrary ? (
-                <Button title="Send to table" icon="cloud-upload" variant="secondary" loading={pushing === 'send'} disabled={busy} onPress={() => selected && doPush(selected)} />
+                <Button title={tr('Send to table')} icon="cloud-upload" variant="secondary" loading={pushing === 'send'} disabled={busy} onPress={() => selected && doPush(selected)} />
               ) : null}
               {selected && (selOnTable || imported.some((p) => p.name === bareName(selected))) ? (
-                <Button title="Delete" icon="delete-outline" variant="destructive" loading={deleting} disabled={busy} onPress={() => selected && del(selected)} />
+                <Button title={tr('Delete')} icon="delete-outline" variant="destructive" loading={deleting} disabled={busy} onPress={() => selected && del(selected)} />
               ) : null}
             </View>
           </ScrollView>
@@ -870,7 +872,7 @@ export function BrowseScreen() {
           onSaved={(name) => {
             setGenOpen(false)
             setSavedName(name)
-            toast.success(`Saved ${prettyName(name)} to your library`)
+            toast.success(tr('Saved {name} to your library', { name: prettyName(name) }))
           }}
         />
       ) : null}
@@ -887,7 +889,9 @@ const styles = StyleSheet.create({
   favBadge: { position: 'absolute', top: -2, right: -2, width: 26, height: 26, borderRadius: 13, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   filterList: { gap: 2, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52, borderRadius: radius.md, paddingHorizontal: spacing.md },
-  filterLabel: { flex: 1, fontSize: font.size.md, fontWeight: font.weight.medium, textTransform: 'capitalize' },
+  filterLabel: { flex: 1, fontSize: font.size.md, fontWeight: font.weight.medium },
+  // Tags, folder names and English labels; German and French don't capitalize every word.
+  titleCase: { textTransform: 'capitalize' },
   control: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: spacing.md, minHeight: 44 },
   searchInput: { flex: 1, fontSize: font.size.md, paddingVertical: 0 },

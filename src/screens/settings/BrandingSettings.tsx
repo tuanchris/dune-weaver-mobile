@@ -7,6 +7,7 @@ import { pickLogo, clearLogo } from '../../lib/branding'
 import { Button, Card } from '../../components/ui'
 import { SettingsPage } from './SettingsPage'
 import { radius, spacing, font } from '../../theme'
+import { tr } from '../../i18n'
 
 /** App branding (custom name + logo), stored on this device only. */
 export function BrandingSettings(): React.JSX.Element {
@@ -21,10 +22,10 @@ export function BrandingSettings(): React.JSX.Element {
       const uri = await pickLogo()
       if (uri) {
         setBrandLogo(uri)
-        toast.success('Logo updated')
+        toast.success(tr('Logo updated'))
       }
     } catch (e) {
-      toast.error((e as Error).message || 'Could not load that image')
+      toast.error((e as Error).message || tr('Could not load that image'))
     }
   }
   const removeLogo = () => {
@@ -33,16 +34,16 @@ export function BrandingSettings(): React.JSX.Element {
   }
 
   return (
-    <SettingsPage title="Branding">
+    <SettingsPage title={tr('Branding')}>
       <Card>
         <View style={styles.brandRow}>
           <Image source={brandLogo ? { uri: brandLogo } : require('../../../assets/dw-logo.png')} style={[styles.preview, { borderColor: colors.border }]} />
           <View style={{ flex: 1, gap: spacing.sm }}>
-            <Button title={brandLogo ? 'Change logo' : 'Choose logo'} icon="image" variant="secondary" onPress={chooseLogo} />
-            {brandLogo ? <Button title="Remove logo" icon="close" variant="secondary" onPress={removeLogo} /> : null}
+            <Button title={brandLogo ? tr('Change logo') : tr('Choose logo')} icon="image" variant="secondary" onPress={chooseLogo} />
+            {brandLogo ? <Button title={tr('Remove logo')} icon="close" variant="secondary" onPress={removeLogo} /> : null}
           </View>
         </View>
-        <Text style={[styles.label, { color: colors.foreground }]}>App name</Text>
+        <Text style={[styles.label, { color: colors.foreground }]}>{tr('App name')}</Text>
         <TextInput
           value={brand}
           onChangeText={setBrandName}
@@ -51,7 +52,7 @@ export function BrandingSettings(): React.JSX.Element {
           style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground }]}
         />
         <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: spacing.sm }}>
-          Shown in the app header and welcome screen. Stored on this device only.
+          {tr('Shown in the app header and welcome screen. Stored on this device only.')}
         </Text>
       </Card>
     </SettingsPage>

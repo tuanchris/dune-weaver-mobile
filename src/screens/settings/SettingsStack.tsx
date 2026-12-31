@@ -14,6 +14,7 @@ import { LedStripSettings } from './LedStripSettings'
 import { PatternsSettings } from './PatternsSettings'
 import { AccountSettings } from './AccountSettings'
 import { BrandingSettings } from './BrandingSettings'
+import { LanguageSettings } from './LanguageSettings'
 import { TableSizeSettings } from './TableSizeSettings'
 import { SettingsPage, useActiveBase } from './SettingsPage'
 import { StillSands } from '../../components/StillSands'
@@ -26,6 +27,7 @@ import { NotifyToggle } from '../../components/NotifyToggle'
 import { NOTIFY_SUPPORTED } from '../../lib/notify'
 import { Card } from '../../components/ui'
 import type { SettingsStackParamList } from '../../navigation'
+import { tr } from '../../i18n'
 
 const Stack = createNativeStackNavigator<SettingsStackParamList>()
 
@@ -36,24 +38,24 @@ function StillSandsPage(): React.JSX.Element {
 
 function WifiPage(): React.JSX.Element {
   const base = useActiveBase()
-  return <SettingsPage title="Wi-Fi" table gated><WifiCard base={base} /></SettingsPage>
+  return <SettingsPage title={tr('Wi-Fi')} table gated><WifiCard base={base} /></SettingsPage>
 }
 
 function PasswordPage(): React.JSX.Element {
   const base = useActiveBase()
   // The demo table has no lock to manage (the list hides its row too).
-  return <SettingsPage title="Password" table gated>{base && !isDemoBase(base) ? <SecurityCard base={base} /> : null}</SettingsPage>
+  return <SettingsPage title={tr('Password')} table gated>{base && !isDemoBase(base) ? <SecurityCard base={base} /> : null}</SettingsPage>
 }
 
 // Not gated: an update stops the running table itself, after saying so.
 function FirmwarePage(): React.JSX.Element {
   const base = useActiveBase()
   return (
-    <SettingsPage title="Firmware" table>
+    <SettingsPage title={tr('Firmware')} table>
       {base ? <FirmwareCard base={base} /> : null}
       {NOTIFY_SUPPORTED ? (
         <Card>
-          <NotifyToggle kind="fw" title="Notify me about updates" detail="When new firmware is out for any of your tables. This phone checks now and then, when the system lets it (often overnight)." />
+          <NotifyToggle kind="fw" title={tr('Notify me about updates')} detail={tr('When new firmware is out for any of your tables. This phone checks now and then, when the system lets it (often overnight).')} />
         </Card>
       ) : null}
     </SettingsPage>
@@ -62,12 +64,12 @@ function FirmwarePage(): React.JSX.Element {
 
 function DiagnosticsPage(): React.JSX.Element {
   const base = useActiveBase()
-  return <SettingsPage title="Diagnostics"><DiagnosticsCard base={base} /></SettingsPage>
+  return <SettingsPage title={tr('Diagnostics')}><DiagnosticsCard base={base} /></SettingsPage>
 }
 
 function AboutPage(): React.JSX.Element {
   return (
-    <SettingsPage title="About">
+    <SettingsPage title={tr('About')}>
       <AppVersionCard />
       <Acknowledgements />
     </SettingsPage>
@@ -89,6 +91,7 @@ export function SettingsStack(): React.JSX.Element {
       <Stack.Screen name="Account" component={AccountSettings} />
       <Stack.Screen name="Patterns" component={PatternsSettings} />
       <Stack.Screen name="Branding" component={BrandingSettings} />
+      <Stack.Screen name="Language" component={LanguageSettings} />
       <Stack.Screen name="Diagnostics" component={DiagnosticsPage} />
       <Stack.Screen name="About" component={AboutPage} />
     </Stack.Navigator>

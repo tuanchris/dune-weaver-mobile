@@ -9,6 +9,7 @@ import { toast } from '../stores/useToast'
 import { userMessage } from '../lib/errors'
 import { Button, Toggle } from './ui'
 import { font, spacing } from '../theme'
+import { tr } from '../i18n'
 
 interface NotifyToggleProps {
   kind: NotifyKind
@@ -28,9 +29,9 @@ export function NotifyToggle({ kind, title, detail }: NotifyToggleProps): React.
       .then((result) => {
         if (result === 'ok') return
         if (result === 'restricted') return explainRestricted()
-        Alert.alert('Notifications are off', 'Allow notifications for Dune Weaver in the Settings app, then switch this on again.', [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+        Alert.alert(tr('Notifications are off'), tr('Allow notifications for Dune Weaver in the Settings app, then switch this on again.'), [
+          { text: tr('Not now'), style: 'cancel' },
+          { text: tr('Open Settings'), onPress: () => void Linking.openSettings() },
         ])
       })
       .catch((e: unknown) => toast.error(userMessage(e, kind === 'hub' ? 'reach the Pattern Hub' : 'turn on notifications')))
@@ -46,11 +47,11 @@ export function NotifyToggle({ kind, title, detail }: NotifyToggleProps): React.
       <Toggle value={on} onValueChange={flip} disabled={busy} />
       {__DEV__ ? (
         <Button
-          title="Test"
+          title={tr('Test')}
           variant="secondary"
           onPress={() =>
             void testNotify(kind)
-              .then((posted) => posted || toast.info('Nothing to notify about'))
+              .then((posted) => posted || toast.info(tr('Nothing to notify about')))
               .catch((e: unknown) => toast.error(String(e)))
           }
         />

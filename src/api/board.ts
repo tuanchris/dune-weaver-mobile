@@ -8,6 +8,7 @@ import { demoBoard, isDemoBase } from './demoBoard'
 import { log } from '../stores/useAppLog'
 import { LED_PALETTE_LIST, type LedPalette } from '../lib/ledPalettes'
 import { WLED_FX } from '../lib/wledfx/catalog'
+import { tr } from '../i18n'
 
 /** Diagnostics trail for failed requests. The 1s status poll is excluded —
  * useStatus logs its connect/disconnect TRANSITIONS instead, so an offline
@@ -84,24 +85,24 @@ export type ClearMode = 'none' | 'adaptive' | 'in' | 'out' | 'sideway' | 'random
 // The app's ONE clear vocabulary — every picker/label reads these (default first).
 // Standing alone (sheet title, toast) prefix them: "Clear from center/edge", "Clear sideways".
 export const CLEAR_MODES: { mode: ClearMode; label: string }[] = [
-  { mode: 'adaptive', label: 'Adaptive' },
-  { mode: 'in', label: 'From center' },
-  { mode: 'out', label: 'From edge' },
-  { mode: 'sideway', label: 'Sideways' },
-  { mode: 'random', label: 'Random' },
-  { mode: 'none', label: 'None' },
+  { mode: 'adaptive', get label() { return tr('Adaptive') } },
+  { mode: 'in', get label() { return tr('From center') } },
+  { mode: 'out', get label() { return tr('From edge') } },
+  { mode: 'sideway', get label() { return tr('Sideways') } },
+  { mode: 'random', get label() { return tr('Random') } },
+  { mode: 'none', get label() { return tr('None||clearing') } },
 ]
 /** One line on what each clear does — under the choice wherever it's picked (mirrors dw's preExecutionOptions copy). */
 export const CLEAR_DESC: Record<ClearMode, string> = {
-  none: 'Start drawing immediately without clearing the sand first',
+  get none() { return tr('Start drawing immediately without clearing the sand first') },
   // Shape-neutral: true on round tables (spiral clears) and rectangular ones
   // (the G-code wipes their config names), where adaptive has no start radius
   // to go by and picks at random.
-  adaptive: 'Picks from center or from edge to suit where the pattern starts (at random on a rectangular table)',
-  in: 'Erases the current pattern from the center outward',
-  out: 'Erases the current pattern from the edge inward',
-  sideway: 'Sweeps side to side across the sand to erase the current pattern',
-  random: 'Picks a random clear direction each run',
+  get adaptive() { return tr('Picks from center or from edge to suit where the pattern starts (at random on a rectangular table)') },
+  get in() { return tr('Erases the current pattern from the center outward') },
+  get out() { return tr('Erases the current pattern from the edge inward') },
+  get sideway() { return tr('Sweeps side to side across the sand to erase the current pattern') },
+  get random() { return tr('Picks a random clear direction each run') },
 }
 
 // ---- LED catalog (mirrors the firmware's Leds.cpp enum tables) ----
@@ -141,7 +142,7 @@ export interface LedEffectDef {
 
 /** Our own LED effects, in the firmware's order (ids 0..38). */
 const OWN_EFFECTS: LedEffectDef[] = [
-  { name: 'off', label: 'Off', uses: { speed: false } },
+  { name: 'off', get label() { return tr('Off||LEDs') }, uses: { speed: false } },
   { name: 'static', label: 'Static', uses: { color: true, speed: false } },
   { name: 'rainbow', label: 'Rainbow', uses: { palette: true, intensity: 'Size' } },
   { name: 'breathe', label: 'Breathe', uses: { palette: 'wled', color: true } },
@@ -1071,7 +1072,7 @@ export function tableReceiving(): string | null {
 }
 export class TableReceivingError extends Error {
   constructor() {
-    super('The table is receiving patterns. Try again when the sync is done.')
+    super(tr('The table is receiving patterns. Try again when the sync is done.'))
     this.name = 'TableReceivingError'
   }
 }

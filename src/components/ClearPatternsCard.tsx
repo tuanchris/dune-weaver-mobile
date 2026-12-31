@@ -23,6 +23,7 @@ import { EmptyState } from './EmptyState'
 import { Sheet, useSheetWidth } from './Sheet'
 import { thumbGrid } from '../lib/layout'
 import { radius, spacing, font } from '../theme'
+import { tr } from '../i18n'
 
 // The firmware's built-in clear files (a ClearIn/ClearOut equal to these — or
 // empty — means "use the built-in", so we show it as the default).
@@ -78,7 +79,7 @@ export function ClearPatternsCard({ base }: { base: string }) {
     else setOutPath(sdPath)
     const fn = slot === 'in' ? board.setPlaylistClearIn : board.setPlaylistClearOut
     fn(base, sdPath).catch((e) => {
-      toast.error(writable ? userMessage(e, 'save the clear pattern') : 'Pause or stop the table to change the clear pattern')
+      toast.error(writable ? userMessage(e, 'save the clear pattern') : tr('Pause or stop the table to change the clear pattern'))
       setInPath(prevIn)
       setOutPath(prevOut)
     })
@@ -94,7 +95,7 @@ export function ClearPatternsCard({ base }: { base: string }) {
     const n = Math.max(0, Math.round(Number(speed) || 0))
     setSpeed(String(n))
     board.setPlaylistClearSpeed(base, n).catch((e) => {
-      toast.error(writable ? userMessage(e, 'save the clear speed') : 'Pause or stop the table to change the clear speed')
+      toast.error(writable ? userMessage(e, 'save the clear speed') : tr('Pause or stop the table to change the clear speed'))
       load()
     })
   }
@@ -117,18 +118,18 @@ export function ClearPatternsCard({ base }: { base: string }) {
 
   return (
     <Card>
-      <CardTitle>Clear patterns</CardTitle>
+      <CardTitle>{tr('Clear patterns')}</CardTitle>
       <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginBottom: spacing.md }}>
-        Choose which pattern erases the sand before the next one. The built-ins work for most tables; pick your own for a custom look. Needs firmware v0.1.11 or newer.
+        {tr('Choose which pattern erases the sand before the next one. The built-ins work for most tables; pick your own for a custom look. Needs firmware v0.1.11 or newer.')}
       </Text>
 
-      <ClearRow label="Clear from center" iconKey={inKey} disabled={!writable} onChange={() => openPicker('in')} />
-      <ClearRow label="Clear from edge" iconKey={outKey} disabled={!writable} onChange={() => openPicker('out')} />
+      <ClearRow label={tr('Clear from center')} iconKey={inKey} disabled={!writable} onChange={() => openPicker('in')} />
+      <ClearRow label={tr('Clear from edge')} iconKey={outKey} disabled={!writable} onChange={() => openPicker('out')} />
 
       {/* Only round tables read it: a rectangular table's wipes are G-code with their own feeds. */}
       {rect ? null : (
       <View style={{ marginTop: spacing.md }}>
-        <Text style={[styles.label, { color: colors.foreground }]}>Clear speed (mm/min)</Text>
+        <Text style={[styles.label, { color: colors.foreground }]}>{tr('Clear speed (mm/min)')}</Text>
         <TextInput
           value={speed}
           onChangeText={(t) => setSpeed(t.replace(/[^0-9]/g, ''))}
@@ -138,25 +139,25 @@ export function ClearPatternsCard({ base }: { base: string }) {
           style={[styles.input, { backgroundColor: colors.inputBackground, borderColor: colors.border, color: colors.foreground, opacity: writable ? 1 : 0.5 }]}
         />
         <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: spacing.sm }}>
-          How fast the clear runs. 0 = same speed as the pattern.
+          {tr('How fast the clear runs. 0 = same speed as the pattern.')}
         </Text>
       </View>
       )}
 
       {!writable ? (
         <Text style={{ color: colors.mutedForeground, fontSize: font.size.sm, marginTop: spacing.sm }}>
-          Pause or stop the table to change the clear settings.
+          {tr('Pause or stop the table to change the clear settings.')}
         </Text>
       ) : null}
 
       {/* Single-select pattern picker */}
-      <Sheet variant="page" visible={picker !== null} onClose={() => setPicker(null)} title={picker === 'in' ? 'Clear from center' : 'Clear from edge'}>
+      <Sheet variant="page" visible={picker !== null} onClose={() => setPicker(null)} title={picker === 'in' ? tr('Clear from center') : tr('Clear from edge')}>
         <View style={[styles.search, { backgroundColor: colors.inputBackground, borderColor: colors.border }]}>
           <MaterialIcons name="search" size={18} color={colors.mutedForeground} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search"
+            placeholder={tr('Search')}
             placeholderTextColor={colors.mutedForeground}
             autoCorrect={false}
             autoCapitalize="none"
@@ -172,14 +173,14 @@ export function ClearPatternsCard({ base }: { base: string }) {
           style={[styles.builtinRow, { borderColor: selectedKey === null ? colors.primary : colors.border, backgroundColor: colors.card }]}
         >
           <MaterialIcons name="auto-fix-high" size={22} color={colors.foreground} />
-          <Text style={{ flex: 1, color: colors.foreground, fontWeight: font.weight.medium }}>Use built-in clear</Text>
+          <Text style={{ flex: 1, color: colors.foreground, fontWeight: font.weight.medium }}>{tr('Use built-in clear')}</Text>
           {selectedKey === null ? <MaterialIcons name="check-circle" size={22} color={colors.primary} /> : null}
         </Pressable>
 
         <PickerGrid
           data={visible}
           selectedKey={selectedKey}
-          empty={tablePatterns.length === 0 ? 'No patterns on the table. Send some from Browse first.' : 'No matches'}
+          empty={tablePatterns.length === 0 ? tr('No patterns on the table. Send some from Browse first.') : tr('No matches')}
           onPick={(key) => picker && choose(picker, key)}
         />
       </Sheet>
@@ -237,10 +238,10 @@ function ClearRow({ label, iconKey, disabled, onChange }: { label: string; iconK
       <View style={{ flex: 1 }}>
         <Text style={{ color: colors.foreground, fontWeight: font.weight.medium }}>{label}</Text>
         <Text numberOfLines={2} style={{ color: colors.mutedForeground, fontSize: font.size.sm }}>
-          {iconKey ? prettyName(iconKey) : 'Built-in'}
+          {iconKey ? prettyName(iconKey) : tr('Built-in')}
         </Text>
       </View>
-      <Button title="Change" variant="secondary" disabled={disabled} onPress={onChange} />
+      <Button title={tr('Change')} variant="secondary" disabled={disabled} onPress={onChange} />
     </View>
   )
 }

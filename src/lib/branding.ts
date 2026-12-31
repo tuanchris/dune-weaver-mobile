@@ -1,5 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker'
 import { File, Directory, Paths } from 'expo-file-system'
+import { tr } from '../i18n'
 
 const DIR = 'branding'
 
@@ -41,7 +42,7 @@ async function pickViaPhotos(): Promise<string | null | 'unavailable'> {
   } catch {
     return 'unavailable'
   }
-  if (!perm.granted) throw new Error('Photo library access denied — enable it in Settings.')
+  if (!perm.granted) throw new Error(tr('Photo library access denied — enable it in Settings.'))
 
   const res = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
