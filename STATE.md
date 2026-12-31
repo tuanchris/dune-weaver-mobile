@@ -2,14 +2,18 @@
 
 Point-in-time notes. Durable rules live in AGENTS.md / CLAUDE.md.
 
-## 2026-12-30: 1.5.3 — German and French (testers only, NOT released)
+## 2026-12-31: 1.5.3 — German and French
 
-- **What**: 1.5.2 plus the app in German and French (`feat/i18n`). The owner asked for it on
-  TestFlight and Play's internal track only; the public release waits for the testers.
-- **Android**: versionCode 42 for the internal track, over 41 (the same languages on 1.5.2).
+- **What**: 1.5.2 plus the app in German and French. The owner chose to publish without waiting
+  for testers. Both store builds come from `78c0b71`.
+- **Android**: versionCode 42 released to production at full rollout (androidpublisher API); it
+  is on the internal track too.
+- **iPhone**: build 37 (built on this Mac, Xcode 27.3) is on TestFlight. It goes to the App Store
+  once 1.5.2 (36), waiting for review, is out. Nobody has opened it yet.
 - **Not checked**: the French by a native speaker; a real phone or table.
+- **Create from text** stays off here (`CREATE_TEXT = false`); it is planned for 1.6.0.
 
-## 2026-12-30: 1.5.2 — table search crash, crash reports, notification ask (prepared, NOT released)
+## 2026-12-30: 1.5.2 — table search crash, crash reports, notification ask
 
 - **Why**: Play's user-perceived crash rate was 5.65% over 28 days (limit 1.09%). Most of it is
   `ServiceQueryReply` in `libjdns_sd_embedded.so`: react-native-zeroconf 0.14.0 used a search after
